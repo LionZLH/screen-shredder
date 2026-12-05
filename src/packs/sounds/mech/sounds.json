@@ -1,0 +1,7 @@
+{
+  "name": "机械",
+  "order": 1,
+  "description": "默认的机械碎纸机音效（全部代码合成）",
+  "master": 1,
+  "events": {}
+}

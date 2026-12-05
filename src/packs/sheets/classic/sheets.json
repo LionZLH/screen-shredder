@@ -1,0 +1,1108 @@
+{
+  "name": "经典纸张",
+  "order": 1,
+  "description": "20 种拟物纸材：合同、小票、拍立得、磁带、软盘……",
+  "size": {
+    "area": 36000,
+    "maxW": 250,
+    "maxH": 212
+  },
+  "defaultKind": "generic",
+  "folderKind": "folder",
+  "matrix": {
+    "kind": "matrix",
+    "exts": [
+      "rs",
+      "py",
+      "js",
+      "ts",
+      "jsx",
+      "tsx",
+      "c",
+      "cpp",
+      "h",
+      "hpp",
+      "go",
+      "java",
+      "sh",
+      "zsh",
+      "bash",
+      "sql",
+      "html",
+      "css",
+      "php",
+      "rb",
+      "swift",
+      "kt",
+      "lua",
+      "asm",
+      "yml",
+      "yaml",
+      "toml"
+    ],
+    "names": [
+      "matrix",
+      "hack",
+      "cyber"
+    ]
+  },
+  "ext": {
+    "pdf": "pdf",
+    "doc": "word",
+    "docx": "word",
+    "rtf": "word",
+    "pages": "word",
+    "xls": "grid",
+    "xlsx": "grid",
+    "csv": "grid",
+    "numbers": "grid",
+    "ppt": "slide",
+    "pptx": "slide",
+    "key": "slide",
+    "png": "photo",
+    "jpg": "photo",
+    "jpeg": "photo",
+    "gif": "photo",
+    "webp": "photo",
+    "heic": "photo",
+    "tif": "photo",
+    "tiff": "photo",
+    "zip": "kraft",
+    "rar": "kraft",
+    "7z": "kraft",
+    "tar": "kraft",
+    "gz": "kraft",
+    "tgz": "kraft",
+    "bz2": "kraft",
+    "xz": "kraft",
+    "dmg": "disk",
+    "iso": "disk",
+    "img": "disk",
+    "bak": "disk",
+    "vhd": "disk",
+    "vmdk": "disk",
+    "toast": "disk",
+    "mp3": "wave",
+    "wav": "wave",
+    "flac": "wave",
+    "aac": "wave",
+    "m4a": "wave",
+    "mp4": "film",
+    "mov": "film",
+    "mkv": "film",
+    "avi": "film",
+    "psd": "design",
+    "ai": "design",
+    "fig": "design",
+    "sketch": "design",
+    "txt": "notes",
+    "md": "markdown",
+    "markdown": "markdown",
+    "json": "notes",
+    "log": "notes",
+    "exe": "warning",
+    "msi": "warning",
+    "bat": "warning",
+    "cmd": "warning",
+    "scr": "warning",
+    "apk": "warning",
+    "pkg": "warning"
+  },
+  "docKinds": [
+    "pdf",
+    "word",
+    "notes",
+    "generic",
+    "markdown"
+  ],
+  "nameRules": [
+    {
+      "kind": "warning",
+      "any": true,
+      "pattern": "danger|warning|hazard|virus|malware|trojan|危险|警告|病毒|木马|有害",
+      "flags": "i"
+    },
+    {
+      "kind": "contract",
+      "pattern": "contract|agreement|\\bnda\\b|合同|协议|契约|授权书|协议书",
+      "flags": "i"
+    },
+    {
+      "kind": "secret",
+      "pattern": "secret|confidential|classified|private|password|passwd|机密|绝密|保密|密码|私密|隐私",
+      "flags": "i"
+    },
+    {
+      "kind": "invoice",
+      "pattern": "invoice|receipt|\\bbill\\b|发票|收据|小票|账单|报销|订单|流水",
+      "flags": "i"
+    },
+    {
+      "kind": "spiral",
+      "pattern": "notebook|journal|diary|日记|笔记|手账|随记|备忘|memo",
+      "flags": "i"
+    },
+    {
+      "kind": "disk",
+      "any": true,
+      "pattern": "backup|备份|镜像",
+      "flags": "i"
+    }
+  ],
+  "accents": {
+    "ai": [
+      "#e86a12",
+      "#8a3d0a"
+    ],
+    "fig": [
+      "#f24e1e",
+      "#8a2a10"
+    ],
+    "psd": [
+      "#16324f",
+      "#10283d"
+    ],
+    "sketch": [
+      "#e0a000",
+      "#6a4e08"
+    ]
+  },
+  "kinds": {
+    "notes": {
+      "frame": "notes",
+      "tone": "#f7f1e4",
+      "ink": "#3e382f",
+      "accent": "#8d8374",
+      "speed": 0.58,
+      "motor": 78,
+      "bite": 1400,
+      "strips": 12,
+      "tall": 0.58,
+      "sway": 1.2
+    },
+    "pdf": {
+      "frame": "pdf",
+      "tone": "#f6e7e2",
+      "ink": "#6d3029",
+      "accent": "#c4473c",
+      "speed": 1,
+      "motor": 56,
+      "bite": 760,
+      "strips": 16,
+      "tall": 1,
+      "sway": 1
+    },
+    "word": {
+      "frame": "word",
+      "tone": "#f3f6fb",
+      "ink": "#1e3f72",
+      "accent": "#2b579a",
+      "speed": 0.9,
+      "motor": 58,
+      "bite": 820,
+      "strips": 20,
+      "tall": 0.95,
+      "sway": 1
+    },
+    "grid": {
+      "frame": "excel",
+      "tone": "#e5f2e8",
+      "ink": "#1a5c38",
+      "accent": "#217346",
+      "speed": 1.18,
+      "motor": 66,
+      "bite": 1020,
+      "strips": 18,
+      "tall": 0.78,
+      "sway": 0.9
+    },
+    "slide": {
+      "frame": "ppt",
+      "tone": "#fbf4f0",
+      "ink": "#7a3416",
+      "accent": "#d24726",
+      "speed": 1.05,
+      "motor": 60,
+      "bite": 880,
+      "strips": 16,
+      "tall": 0.9,
+      "sway": 1
+    },
+    "photo": {
+      "frame": "photo",
+      "tone": "#f3e4d0",
+      "ink": "#5a3e22",
+      "accent": "#c9843a",
+      "speed": 1.35,
+      "motor": 46,
+      "bite": 540,
+      "strips": 14,
+      "tall": 1.22,
+      "sway": 0.72
+    },
+    "kraft": {
+      "frame": "kraft",
+      "tone": "#e6d2a2",
+      "ink": "#5c4524",
+      "accent": "#a67c3d",
+      "speed": 1.65,
+      "motor": 38,
+      "bite": 400,
+      "strips": 10,
+      "tall": 0.5,
+      "sway": 0.68
+    },
+    "wave": {
+      "frame": "wave",
+      "tone": "#f4eef6",
+      "ink": "#4a3068",
+      "accent": "#7a5ea7",
+      "speed": 0.76,
+      "motor": 72,
+      "bite": 1240,
+      "strips": 16,
+      "tall": 1.05,
+      "sway": 1.25
+    },
+    "film": {
+      "frame": "film",
+      "tone": "#d5e0e8",
+      "ink": "#1c3344",
+      "accent": "#3d6f8c",
+      "speed": 1.95,
+      "motor": 32,
+      "bite": 340,
+      "strips": 20,
+      "tall": 1.35,
+      "sway": 0.6
+    },
+    "design": {
+      "frame": "design",
+      "tone": "#f6efe6",
+      "ink": "#1a3348",
+      "accent": "#16324f",
+      "speed": 1.22,
+      "motor": 52,
+      "bite": 680,
+      "strips": 18,
+      "tall": 1,
+      "sway": 0.88
+    },
+    "folder": {
+      "frame": "folder",
+      "tone": "#f0dcac",
+      "ink": "#5a4630",
+      "accent": "#b8924a",
+      "speed": 1.48,
+      "motor": 42,
+      "bite": 460,
+      "strips": 16,
+      "tall": 0.72,
+      "sway": 0.78
+    },
+    "contract": {
+      "frame": "contract",
+      "tone": "#ead7a8",
+      "ink": "#4a3418",
+      "accent": "#9b2a1f",
+      "speed": 1.25,
+      "motor": 50,
+      "bite": 640,
+      "strips": 16,
+      "tall": 1.1,
+      "sway": 0.85
+    },
+    "invoice": {
+      "frame": "invoice",
+      "tone": "#f4f4f1",
+      "ink": "#2b2b2b",
+      "accent": "#6b6b6b",
+      "speed": 0.5,
+      "motor": 82,
+      "bite": 1500,
+      "strips": 10,
+      "tall": 1.3,
+      "sway": 1.35
+    },
+    "secret": {
+      "frame": "secret",
+      "tone": "#c9a46a",
+      "ink": "#5a2a14",
+      "accent": "#a3241b",
+      "speed": 1.45,
+      "motor": 40,
+      "bite": 440,
+      "strips": 14,
+      "tall": 0.9,
+      "sway": 0.7
+    },
+    "warning": {
+      "frame": "warning",
+      "tone": "#e8ddc4",
+      "ink": "#1a1a1a",
+      "accent": "#e0b100",
+      "speed": 1.35,
+      "motor": 44,
+      "bite": 500,
+      "strips": 16,
+      "tall": 1,
+      "sway": 0.75
+    },
+    "generic": {
+      "frame": "generic",
+      "tone": "#f2f3f6",
+      "ink": "#2a2d33",
+      "accent": "#6b7280",
+      "speed": 1,
+      "motor": 56,
+      "bite": 760,
+      "strips": 16,
+      "tall": 1,
+      "sway": 1
+    },
+    "markdown": {
+      "frame": "markdown",
+      "tone": "#f2f3f6",
+      "ink": "#22252c",
+      "accent": "#2b2f37",
+      "speed": 0.92,
+      "motor": 58,
+      "bite": 800,
+      "strips": 16,
+      "tall": 1,
+      "sway": 1.05
+    },
+    "spiral": {
+      "frame": "spiral",
+      "tone": "#f3f2ec",
+      "ink": "#2b2b2b",
+      "accent": "#8c96a6",
+      "speed": 1.15,
+      "motor": 54,
+      "bite": 720,
+      "strips": 16,
+      "tall": 0.9,
+      "sway": 0.95
+    },
+    "disk": {
+      "frame": "floppy",
+      "tone": "#2a2b2e",
+      "ink": "#1d2a6b",
+      "accent": "#9aa0a8",
+      "speed": 1.85,
+      "motor": 34,
+      "bite": 360,
+      "strips": 14,
+      "tall": 0.6,
+      "sway": 0.6
+    },
+    "matrix": {
+      "frame": "code",
+      "tone": "#020a05",
+      "ink": "#00ff66",
+      "accent": "#00ff66",
+      "speed": 0.75,
+      "motor": 84,
+      "bite": 1500,
+      "strips": 18,
+      "tall": 1.05,
+      "sway": 1.15
+    }
+  },
+  "frames": {
+    "pdf": {
+      "size": [
+        688,
+        900
+      ],
+      "print": {
+        "box": [
+          0.07,
+          0.24,
+          0.86,
+          0.73
+        ],
+        "blend": "multiply"
+      },
+      "title": {
+        "box": [
+          0.08,
+          0.13,
+          0.84,
+          0.095
+        ],
+        "font": "sans",
+        "weight": 700,
+        "size": 0.068,
+        "color": "#3b2622"
+      },
+      "snippet": {
+        "x": 0.08,
+        "w": 0.84,
+        "from": 0.2914,
+        "pitch": 0.0609,
+        "to": 0.95,
+        "font": "mono",
+        "size": 0.045,
+        "color": "rgba(60, 38, 32, 0.85)"
+      },
+      "file": "frame-pdf.webp"
+    },
+    "word": {
+      "size": [
+        644,
+        900
+      ],
+      "print": {
+        "box": [
+          0.07,
+          0.165,
+          0.86,
+          0.8
+        ],
+        "blend": "multiply"
+      },
+      "title": {
+        "box": [
+          0.08,
+          0.095,
+          0.84,
+          0.057
+        ],
+        "font": "sans",
+        "weight": 700,
+        "size": 0.062,
+        "color": "#1e3f72"
+      },
+      "snippet": {
+        "x": 0.08,
+        "w": 0.84,
+        "from": 0.1855,
+        "pitch": 0.03397,
+        "to": 0.94,
+        "font": "sans",
+        "size": 0.04,
+        "color": "rgba(30, 45, 80, 0.82)"
+      },
+      "file": "frame-word.webp"
+    },
+    "excel": {
+      "size": [
+        725,
+        900
+      ],
+      "title": {
+        "box": [
+          0.18,
+          0.022,
+          0.66,
+          0.078
+        ],
+        "font": "sans",
+        "weight": 700,
+        "size": 0.056,
+        "color": "#ffffff",
+        "shadow": "rgba(0, 60, 25, 0.55)"
+      },
+      "cells": {
+        "from": 0.1509,
+        "pitch": 0.0273,
+        "x0": 0.09,
+        "step": 0.0905,
+        "cols": 10,
+        "rows": 30,
+        "font": "mono",
+        "size": 0.028,
+        "color": "#1a5c38"
+      },
+      "file": "frame-excel.webp"
+    },
+    "ppt": {
+      "size": [
+        900,
+        506
+      ],
+      "print": {
+        "box": [
+          0.03,
+          0.14,
+          0.94,
+          0.82
+        ],
+        "blend": "multiply"
+      },
+      "title": {
+        "box": [
+          0.088,
+          0.012,
+          0.84,
+          0.09
+        ],
+        "font": "sans",
+        "weight": 700,
+        "size": 0.042,
+        "color": "#ffffff",
+        "shadow": "rgba(120, 40, 0, 0.5)"
+      },
+      "file": "frame-ppt.webp"
+    },
+    "photo": {
+      "size": [
+        900,
+        889
+      ],
+      "window": {
+        "box": [
+          0.05,
+          0.055,
+          0.9,
+          0.7
+        ],
+        "empty": "polaroid"
+      },
+      "title": {
+        "box": [
+          0.08,
+          0.775,
+          0.84,
+          0.15
+        ],
+        "font": "hand",
+        "weight": 400,
+        "size": 0.072,
+        "color": "#22305a",
+        "align": "center",
+        "tilt": true
+      },
+      "file": "frame-photo.webp"
+    },
+    "film": {
+      "size": [
+        690,
+        900
+      ],
+      "window": {
+        "box": [
+          0.056,
+          0.272,
+          0.89,
+          0.408
+        ],
+        "empty": "film"
+      },
+      "caption": {
+        "box": [
+          0.056,
+          0.272,
+          0.89,
+          0.408
+        ],
+        "font": "sans",
+        "weight": 700,
+        "size": 0.058,
+        "color": "#ffffff"
+      },
+      "file": "frame-film.webp"
+    },
+    "wave": {
+      "size": [
+        900,
+        566
+      ],
+      "title": {
+        "box": [
+          0.17,
+          0.058,
+          0.66,
+          0.085
+        ],
+        "font": "hand",
+        "weight": 400,
+        "size": 0.058,
+        "color": "#1f2a4a",
+        "align": "center",
+        "tilt": true
+      },
+      "file": "frame-wave.webp"
+    },
+    "floppy": {
+      "size": [
+        862,
+        900
+      ],
+      "scale": 0.9,
+      "title": {
+        "box": [
+          0.13,
+          0.487,
+          0.74,
+          0.063
+        ],
+        "font": "hand",
+        "weight": 400,
+        "size": 0.068,
+        "color": "#1d2a6b",
+        "lines": 2,
+        "linePitch": 0.063,
+        "tilt": true
+      },
+      "file": "frame-floppy.webp"
+    },
+    "folder": {
+      "size": [
+        900,
+        598
+      ],
+      "label": {
+        "box": [
+          0.19,
+          0.385,
+          0.62,
+          0.18
+        ]
+      },
+      "title": {
+        "box": [
+          0.21,
+          0.385,
+          0.58,
+          0.18
+        ],
+        "font": "sans",
+        "weight": 700,
+        "size": 0.066,
+        "color": "#3e2f1c",
+        "align": "center"
+      },
+      "file": "frame-folder.webp"
+    },
+    "kraft": {
+      "size": [
+        900,
+        854
+      ],
+      "title": {
+        "box": [
+          0.07,
+          0.79,
+          0.6,
+          0.12
+        ],
+        "font": "marker",
+        "weight": 400,
+        "size": 0.072,
+        "color": "#1b1b1b",
+        "rotate": -0.05
+      },
+      "file": "frame-kraft.webp"
+    },
+    "design": {
+      "size": [
+        900,
+        604
+      ],
+      "print": {
+        "box": [
+          0.08,
+          0.16,
+          0.84,
+          0.68
+        ],
+        "blend": "screen",
+        "blueprint": true
+      },
+      "title": {
+        "box": [
+          0.07,
+          0.065,
+          0.6,
+          0.08
+        ],
+        "font": "mono",
+        "weight": 700,
+        "size": 0.042,
+        "color": "rgba(235, 245, 255, 0.92)"
+      },
+      "file": "frame-design.webp"
+    },
+    "notes": {
+      "size": [
+        670,
+        900
+      ],
+      "title": {
+        "box": [
+          0.15,
+          0.07,
+          0.8,
+          0.056
+        ],
+        "font": "hand",
+        "weight": 400,
+        "size": 0.062,
+        "color": "#22357a",
+        "tilt": true
+      },
+      "snippet": {
+        "x": 0.15,
+        "w": 0.8,
+        "from": 0.164,
+        "pitch": 0.03745,
+        "to": 0.96,
+        "font": "hand",
+        "size": 0.046,
+        "color": "rgba(34, 53, 122, 0.9)"
+      },
+      "file": "frame-notes.webp"
+    },
+    "spiral": {
+      "size": [
+        783,
+        900
+      ],
+      "title": {
+        "box": [
+          0.14,
+          0.03,
+          0.82,
+          0.052
+        ],
+        "font": "hand",
+        "weight": 400,
+        "size": 0.058,
+        "color": "#2b2b2b",
+        "tilt": true
+      },
+      "snippet": {
+        "x": 0.14,
+        "w": 0.82,
+        "from": 0.1411,
+        "pitch": 0.059,
+        "to": 0.96,
+        "font": "hand",
+        "size": 0.05,
+        "color": "rgba(40, 40, 40, 0.85)"
+      },
+      "file": "frame-spiral.webp"
+    },
+    "code": {
+      "size": [
+        675,
+        900
+      ],
+      "code": {
+        "x": 0.105,
+        "w": 0.85,
+        "from": 0.143,
+        "pitch": 0.02626,
+        "rows": 32,
+        "font": "mono",
+        "size": 0.03,
+        "color": "#3cf07c",
+        "comment": "rgba(120, 200, 140, 0.75)"
+      },
+      "file": "frame-code.webp"
+    },
+    "markdown": {
+      "size": [
+        697,
+        900
+      ],
+      "titleErase": {
+        "dst": [
+          0.11,
+          0.595,
+          0.79,
+          0.042
+        ],
+        "src": [
+          0.11,
+          0.638,
+          0.79,
+          0.032
+        ]
+      },
+      "title": {
+        "box": [
+          0.123,
+          0.594,
+          0.76,
+          0.044
+        ],
+        "font": "sans",
+        "weight": 700,
+        "size": 0.066,
+        "color": "#22252c"
+      },
+      "bodyErase": {
+        "dst": [
+          0.11,
+          0.672,
+          0.79,
+          0.2
+        ],
+        "src": [
+          0.11,
+          0.638,
+          0.79,
+          0.032
+        ]
+      },
+      "print": {
+        "box": [
+          0.12,
+          0.672,
+          0.76,
+          0.2
+        ],
+        "blend": "multiply"
+      },
+      "snippet": {
+        "x": 0.123,
+        "w": 0.76,
+        "from": 0.712,
+        "pitch": 0.054,
+        "to": 0.86,
+        "font": "mono",
+        "size": 0.048,
+        "color": "rgba(34, 37, 44, 0.86)"
+      },
+      "file": "frame-md.webp"
+    },
+    "generic": {
+      "size": [
+        685,
+        900
+      ],
+      "titleErase": {
+        "dst": [
+          0.11,
+          0.428,
+          0.79,
+          0.042
+        ],
+        "src": [
+          0.11,
+          0.472,
+          0.79,
+          0.04
+        ]
+      },
+      "title": {
+        "box": [
+          0.12,
+          0.427,
+          0.77,
+          0.044
+        ],
+        "font": "sans",
+        "weight": 700,
+        "size": 0.066,
+        "color": "#2a2d33"
+      },
+      "bodyErase": {
+        "dst": [
+          0.11,
+          0.514,
+          0.79,
+          0.392
+        ],
+        "src": [
+          0.11,
+          0.472,
+          0.79,
+          0.04
+        ]
+      },
+      "print": {
+        "box": [
+          0.12,
+          0.514,
+          0.77,
+          0.39
+        ],
+        "blend": "multiply"
+      },
+      "snippet": {
+        "x": 0.12,
+        "w": 0.77,
+        "from": 0.556,
+        "pitch": 0.054,
+        "to": 0.9,
+        "font": "sans",
+        "size": 0.048,
+        "color": "rgba(42, 45, 51, 0.82)"
+      },
+      "file": "frame-generic.webp"
+    },
+    "contract": {
+      "size": [
+        691,
+        900
+      ],
+      "titleErase": {
+        "dst": [
+          0.105,
+          0.368,
+          0.795,
+          0.032
+        ],
+        "src": [
+          0.105,
+          0.4,
+          0.795,
+          0.032
+        ]
+      },
+      "title": {
+        "box": [
+          0.11,
+          0.362,
+          0.78,
+          0.042
+        ],
+        "font": "sans",
+        "weight": 700,
+        "size": 0.066,
+        "color": "#14213d"
+      },
+      "bodyErase": {
+        "dst": [
+          0.105,
+          0.432,
+          0.795,
+          0.398
+        ],
+        "src": [
+          0.105,
+          0.4,
+          0.795,
+          0.032
+        ]
+      },
+      "print": {
+        "box": [
+          0.11,
+          0.432,
+          0.78,
+          0.396
+        ],
+        "blend": "multiply"
+      },
+      "snippet": {
+        "x": 0.11,
+        "w": 0.78,
+        "from": 0.472,
+        "pitch": 0.054,
+        "to": 0.82,
+        "font": "sans",
+        "size": 0.048,
+        "color": "rgba(20, 33, 61, 0.82)"
+      },
+      "file": "frame-contract.webp"
+    },
+    "invoice": {
+      "size": [
+        694,
+        900
+      ],
+      "titleErase": {
+        "dst": [
+          0.105,
+          0.43,
+          0.795,
+          0.042
+        ],
+        "src": [
+          0.105,
+          0.473,
+          0.795,
+          0.038
+        ]
+      },
+      "title": {
+        "box": [
+          0.111,
+          0.429,
+          0.78,
+          0.044
+        ],
+        "font": "sans",
+        "weight": 700,
+        "size": 0.066,
+        "color": "#0b4f45"
+      },
+      "bodyErase": {
+        "dst": [
+          0.105,
+          0.512,
+          0.795,
+          0.372
+        ],
+        "src": [
+          0.105,
+          0.473,
+          0.795,
+          0.038
+        ]
+      },
+      "print": {
+        "box": [
+          0.111,
+          0.512,
+          0.78,
+          0.37
+        ],
+        "blend": "multiply"
+      },
+      "snippet": {
+        "x": 0.111,
+        "w": 0.78,
+        "from": 0.554,
+        "pitch": 0.054,
+        "to": 0.88,
+        "font": "mono",
+        "size": 0.048,
+        "color": "rgba(11, 79, 69, 0.85)"
+      },
+      "file": "frame-invoice.webp"
+    },
+    "secret": {
+      "size": [
+        711,
+        900
+      ],
+      "file": "frame-secret.webp"
+    },
+    "warning": {
+      "size": [
+        772,
+        900
+      ],
+      "title": {
+        "box": [
+          0.08,
+          0.215,
+          0.84,
+          0.085
+        ],
+        "font": "marker",
+        "weight": 400,
+        "size": 0.072,
+        "color": "#1b1b1b",
+        "rotate": -0.02
+      },
+      "snippet": {
+        "x": 0.085,
+        "w": 0.83,
+        "from": 0.36,
+        "pitch": 0.055,
+        "to": 0.93,
+        "font": "mono",
+        "size": 0.038,
+        "color": "rgba(30, 30, 30, 0.8)"
+      },
+      "file": "frame-warning.webp"
+    }
+  }
+}

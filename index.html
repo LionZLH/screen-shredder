@@ -48,16 +48,26 @@
       <div class="desk-actions">
         <button id="demo-batch" class="desk-btn" type="button">连碎 4 份文件</button>
         <button id="demo-matrix" class="desk-btn desk-btn-matrix" type="button">🕶️ 代码雨彩蛋</button>
+        <button id="demo-gallery" class="desk-btn" type="button">纸张图鉴 · 换一批</button>
       </div>
     </div>
 
     <!-- 悬浮在屏幕右侧的精密碎纸机主体 -->
-    <div id="machine" data-mode="strip">
+    <div id="machine" data-mode="strip" data-skin="dark" data-skin-kind="image" data-tone="dark">
       <!-- 收缩态露在屏幕最右边缘的金属侧耳 -->
       <div class="dock-ear" aria-hidden="true">
-        <span class="dock-grip"></span>
-        <span class="dock-dot"></span>
-        <span class="dock-grip"></span>
+        <!-- 收起时露在屏幕边的侧耳：和机身同一块磨砂金属。
+             上：跟机身喇叭孔一样的打孔（握把）；下：丝印小废纸篓（拖文件靠近时掀盖）。
+             空仓时是普通丝印色；有纸屑变琥珀、快满变橙、卡纸变红（跟机身指示灯同一套颜色） -->
+        <span class="ear-grille"></span>
+        <svg class="ear-trash" viewBox="0 0 20 24" width="15" height="18">
+          <path class="ear-body" d="M4.2 8.2h11.6l-1.1 12.6a1.6 1.6 0 0 1-1.6 1.4H6.9a1.6 1.6 0 0 1-1.6-1.4z" />
+          <path class="ear-ribs" d="M8.1 11v8.3M10 11v8.3M11.9 11v8.3" />
+          <g class="ear-lid">
+            <path d="M2.6 6.3h14.8" />
+            <path d="M7.6 6.1V4.6c0-.6.5-1 1-1h2.8c.6 0 1 .4 1 1v1.5" />
+          </g>
+        </svg>
       </div>
 
       <div class="chassis">
@@ -89,7 +99,7 @@
                   <button id="lamp" type="button" aria-pressed="true" aria-label="声音已开启" title="切换机械音效">
                     <span class="led-core"></span>
                   </button>
-                  <button id="skin-toggle" class="brand-text" type="button" title="点击切换外观皮肤（黑曜石暗黑 / 纯白极简）">
+                  <button id="skin-toggle" class="brand-text" type="button" title="单击换主题 · 长按自由搭配">
                     <span class="model-id">S-01</span>
                     <span id="skin-label" class="safety-tag">DARK</span>
                   </button>
@@ -118,9 +128,10 @@
                   <button id="mode-cross" class="mode-btn" type="button" data-mode="cross">粒碎</button>
                   <button id="mode-burn" class="mode-btn" type="button" data-mode="burn">焚毁</button>
                 </div>
-                <button id="pick" class="hw-btn" type="button" title="选择文件放入废纸篓">
+                <!-- 撤销键：有可以撤销的就亮灯，按下去把上一批文件放回原处（选文件挪到了托盘菜单） -->
+                <button id="undo-key" class="hw-btn undo-key" type="button" title="没有可以撤销的" aria-label="撤销上一次碎纸">
                   <span class="hw-btn-dot"></span>
-                  <span>选文件</span>
+                  <span class="undo-key-label">撤销</span>
                 </button>
               </div>
             </div>

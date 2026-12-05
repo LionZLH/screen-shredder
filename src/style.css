@@ -1468,7 +1468,7 @@ html.preview .dock-ear {
   color: #ffffff;
 }
 
-/* 选文件按钮：纯白高精琴键键帽 */
+/* 撤销键：纯白高精琴键键帽 */
 #machine[data-skin="white"] .hw-btn,
 #machine[data-skin="braun"] .hw-btn {
   background: linear-gradient(180deg, #ffffff 0%, #f4f5f8 100%);

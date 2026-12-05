@@ -1,0 +1,9 @@
+{
+  "name": "博朗象牙白",
+  "order": 2,
+  "description": "博朗象牙白机身 · 鸽子灰机械键 · 机械音",
+  "skin": "ivory",
+  "sound": "mech",
+  "motion": "cartoon",
+  "sheets": "classic"
+}

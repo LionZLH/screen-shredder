@@ -1,12 +1,12 @@
 [package]
 name = "shredder"
-version = "0.1.0"
+version = "0.2.3"
 description = "把文件拖进屏幕边缘的碎纸机，放进系统回收站"
 edition = "2021"
 
 [lib]
 name = "shredder_lib"
-crate-type = ["staticlib", "cdylib", "rlib"]
+crate-type = ["lib"]
 
 [build-dependencies]
 tauri-build = { version = "=2.6.3", features = [] }
@@ -14,14 +14,32 @@ tauri-build = { version = "=2.6.3", features = [] }
 [dependencies]
 # 锁在 2.11：2.12 起要求 Rust 1.90，这台机器是 1.87。
 tauri = { version = "=2.11.6", features = ["macos-private-api", "tray-icon", "image-png"] }
-tauri-plugin-dialog = "=2.7.3"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-trash = "5"
-notify = "=6.1.1"
+# 只能有一个在运行：同时开两个会出现两台碎纸机，撤销记录也会互相覆盖。
+# 锁在 2.4.5：2.5 起要求 Rust 1.90
+tauri-plugin-single-instance = "=2.4.5"
+# 开机自动启动（macOS 写 LaunchAgent，Windows 写注册表 Run）。
+# 锁在 2.5.1：2.6 起要求 Rust 1.90
+tauri-plugin-autostart = "=2.5.1"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6"
+
+[target.'cfg(not(target_os = "macos"))'.dependencies]
+trash = "5"
+
+# 自动更新：只在发布构建里打开（CI 加 --features updater，见 docs/RELEASE.md）。
+# 锁在 2.12.0：2.13 起要求 Rust 1.90；2.12 配 tauri 2.11 正好。
+[target.'cfg(any(target_os = "macos", windows))'.dependencies]
+tauri-plugin-updater = { version = "=2.12.0", optional = true }
+
+[features]
+updater = ["dep:tauri-plugin-updater"]
+
+# 第三方依赖在开发版关闭完整 DWARF 调试符号（保留本包行号），可将 target/debug 体积缩小约 70% 并加速链接
+[profile.dev.package."*"]
+debug = false
 
 [profile.release]
 panic = "abort"

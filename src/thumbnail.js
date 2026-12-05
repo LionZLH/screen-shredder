@@ -117,6 +117,22 @@ export async function extractBrowserPreview(file) {
 
   if (isImage && file.size <= 12 * 1024 * 1024) {
     try {
+      // 先缩到长边 ≤ 640px，避免多张千万像素照片原图转 base64 撑爆预览页内存
+      if (typeof createImageBitmap === "function") {
+        const bmp = await createImageBitmap(file);
+        try {
+          const maxSide = 640;
+          const scale = Math.min(1, maxSide / Math.max(bmp.width || 1, bmp.height || 1));
+          const c = document.createElement("canvas");
+          c.width = Math.max(1, Math.round(bmp.width * scale));
+          c.height = Math.max(1, Math.round(bmp.height * scale));
+          c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+          const mime = ext === "png" || ext === "webp" ? "image/webp" : "image/jpeg";
+          return { thumbnail: c.toDataURL(mime, 0.82), snippet: null };
+        } finally {
+          bmp.close?.();
+        }
+      }
       const dataUrl = await new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => resolve(reader.result);
@@ -141,75 +157,4 @@ export async function extractBrowserPreview(file) {
   }
 
   return { thumbnail: null, snippet: null };
-}
-
-// 从缩略图提取真实主色调，让下方切出的柔软纸条颜色与图片画面一致
-export function sampleThumbnailColors(dataUrl) {
-  if (!dataUrl) return Promise.resolve(null);
-  return new Promise((resolve) => {
-    const img = new Image();
-    img.onload = () => {
-      try {
-        const size = 20;
-        const c = document.createElement("canvas");
-        c.width = size;
-        c.height = size;
-        const ctx = c.getContext("2d");
-        ctx.drawImage(img, 0, 0, size, size);
-        const { data } = ctx.getImageData(0, 0, size, size);
-
-        let rSum = 0;
-        let gSum = 0;
-        let bSum = 0;
-        let count = 0;
-        let bestSat = -1;
-        let ar = 200;
-        let ag = 140;
-        let ab = 90;
-
-        for (let i = 0; i < data.length; i += 4) {
-          if (data[i + 3] < 128) continue;
-          const r = data[i];
-          const g = data[i + 1];
-          const b = data[i + 2];
-          rSum += r;
-          gSum += g;
-          bSum += b;
-          count += 1;
-
-          const max = Math.max(r, g, b);
-          const min = Math.min(r, g, b);
-          const sat = max - min;
-          if (sat > bestSat && max > 45 && min < 230) {
-            bestSat = sat;
-            ar = r;
-            ag = g;
-            ab = b;
-          }
-        }
-
-        if (!count) {
-          resolve(null);
-          return;
-        }
-
-        const toHex = (r, g, b) =>
-          `#${[r, g, b].map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join("")}`;
-
-        // 纸条底色提亮柔和一点，保留真实主色氛围
-        const avgR = Math.round((rSum / count) * 0.72 + 245 * 0.28);
-        const avgG = Math.round((gSum / count) * 0.72 + 242 * 0.28);
-        const avgB = Math.round((bSum / count) * 0.72 + 236 * 0.28);
-
-        resolve({
-          tone: toHex(avgR, avgG, avgB),
-          accent: bestSat > 24 ? toHex(ar, ag, ab) : toHex(avgR * 0.8, avgG * 0.8, avgB * 0.8),
-        });
-      } catch {
-        resolve(null);
-      }
-    };
-    img.onerror = () => resolve(null);
-    img.src = dataUrl;
-  });
 }

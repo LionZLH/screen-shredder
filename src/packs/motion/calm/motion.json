@@ -1,0 +1,77 @@
+{
+  "name": "克制写实",
+  "order": 2,
+  "description": "废纸篓只轻轻放大，纸屑平稳飞走，没有卡通动作",
+  "machine": {
+    "slide": 420,
+    "rumble": 0.5
+  },
+  "jam": {
+    "depth": 30,
+    "bite": 260,
+    "shake": 420,
+    "kick": 420
+  },
+  "shred": {
+    "fall": 1.15,
+    "sway": 0.55,
+    "flutter": 0.85,
+    "dust": 0.12,
+    "bounce": 0.25,
+    "jiggle": 0.6
+  },
+  "trash": {
+    "grow": 1.25,
+    "belly": 0.05,
+    "crouch": 0,
+    "crouchScale": 0.95,
+    "crouchSquash": 0.04,
+    "popSpring": [
+      260,
+      22
+    ],
+    "squashSpring": [
+      420,
+      20
+    ],
+    "leanSpring": [
+      160,
+      16
+    ],
+    "jumpSpring": [
+      260,
+      20
+    ],
+    "lean": 0.2,
+    "leanMax": 0.1,
+    "maxScale": 1.4,
+    "biteSquash": 0.25,
+    "biteSwell": 0.05,
+    "biteWobble": 0.15,
+    "gulpSquash": 1.6,
+    "gulpJump": 0,
+    "gulpSpin": 0.3,
+    "burp": 0,
+    "hold": 0.06,
+    "holdPuff": 1.02,
+    "shrinkSpring": [
+      180,
+      22
+    ]
+  },
+  "suck": {
+    "spill": 1.25,
+    "shake": 1.2,
+    "kick": [
+      160,
+      280
+    ],
+    "speed": 650,
+    "accel": 3000,
+    "grip": 0.8,
+    "swirl": 0.4,
+    "stretch": 0.5,
+    "trails": false,
+    "wind": 0
+  }
+}

@@ -1,18 +1,17 @@
 {
   "name": "shredder",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.3",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "app": "tauri dev",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "build:mac": "tauri build --target aarch64-apple-darwin"
   },
   "dependencies": {
-    "@tauri-apps/api": "2.11.0",
-    "@tauri-apps/plugin-dialog": "2.7.0",
-    "matter-js": "^0.20.0"
+    "@tauri-apps/api": "2.11.0"
   },
   "devDependencies": {
     "@tauri-apps/cli": "2.11.2",

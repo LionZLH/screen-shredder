@@ -1,0 +1,723 @@
+/* =========================================================
+   S-01 拟物层（叠在 style.css 之上）
+   · 图片皮肤的零件样式在 image-skin.css（全部用 CSS 变量，数值来自 skin.json）
+   · 这里是和皮肤无关的部分：卡纸、缩放、纸张、预览 Dock、搭配面板、动效变量
+   ========================================================= */
+
+/* ---------- 动效变量（来自动效包，见 docs/MOTION.md） ---------- */
+#machine {
+  transition: transform var(--m-slide, 380ms) cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes head-rumble {
+  0% { transform: translate(0, 0); }
+  25% { transform: translate(calc(-0.6px * var(--m-rumble, 1)), calc(0.45px * var(--m-rumble, 1))); }
+  50% { transform: translate(calc(0.6px * var(--m-rumble, 1)), calc(-0.35px * var(--m-rumble, 1))); }
+  75% { transform: translate(calc(-0.45px * var(--m-rumble, 1)), calc(-0.45px * var(--m-rumble, 1))); }
+  100% { transform: translate(calc(0.5px * var(--m-rumble, 1)), calc(0.35px * var(--m-rumble, 1))); }
+}
+@keyframes head-rumble-heavy {
+  0% { transform: translate(0, 0); }
+  25% { transform: translate(calc(-1.6px * var(--m-rumble, 1)), calc(1.1px * var(--m-rumble, 1))); }
+  50% { transform: translate(calc(1.6px * var(--m-rumble, 1)), calc(-0.9px * var(--m-rumble, 1))); }
+  75% { transform: translate(calc(-1.3px * var(--m-rumble, 1)), calc(-1.1px * var(--m-rumble, 1))); }
+  100% { transform: translate(calc(1.4px * var(--m-rumble, 1)), calc(0.9px * var(--m-rumble, 1))); }
+}
+
+/* =========================================================
+   满仓卡纸
+   ========================================================= */
+#machine.jammed { --led: #ff3b30; }
+
+/* 刀齿停转 */
+#machine.jammed .roller { animation: none !important; }
+#machine[data-skin-kind="image"].jammed .roller { opacity: 0 !important; }
+
+/* 进纸口红色告警，慢闪 */
+#machine.jammed .slot-glow {
+  opacity: 1;
+  background: linear-gradient(90deg, transparent, rgba(255, 59, 48, 0.9), transparent);
+  animation: jam-blink 900ms steps(2, jump-none) infinite;
+}
+@keyframes jam-blink { 50% { opacity: 0.2; } }
+
+/* 卡住那一下：整机猛地一顿 */
+#machine.jam-kick .head-assembly { animation: jam-kick var(--m-jam-kick, 560ms) cubic-bezier(0.3, 0.6, 0.3, 1) 1; }
+@keyframes jam-kick {
+  0%   { transform: translate(0, 0); }
+  8%   { transform: translate(0, 2.5px); }
+  18%  { transform: translate(-2px, -1px) rotate(-0.4deg); }
+  30%  { transform: translate(2px, 1px) rotate(0.35deg); }
+  44%  { transform: translate(-1.3px, 0) rotate(-0.2deg); }
+  60%  { transform: translate(0.8px, 0); }
+  100% { transform: none; }
+}
+/* 卡着不动时，电机偶尔还想再转一下 */
+#machine.jammed:not(.jam-kick) .head-assembly { animation: jam-twitch 2.6s ease-in-out infinite; }
+@keyframes jam-twitch {
+  0%, 86%, 100% { transform: none; }
+  89% { transform: translate(-0.9px, 0.6px); }
+  92% { transform: translate(0.9px, -0.4px); }
+  95% { transform: translate(-0.5px, 0.3px); }
+}
+
+/* 卡住的纸：起皱、压出折痕，入口处挤得更暗 */
+.sheet .jam-crease {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 200ms ease 220ms;
+  background:
+    linear-gradient(104deg, transparent 38%, rgba(0, 0, 0, 0.1) 45%, rgba(255, 255, 255, 0.4) 48.5%, transparent 54%),
+    linear-gradient(76deg, transparent 60%, rgba(0, 0, 0, 0.08) 66%, rgba(255, 255, 255, 0.3) 68.5%, transparent 74%),
+    linear-gradient(97deg, transparent 18%, rgba(0, 0, 0, 0.06) 22%, rgba(255, 255, 255, 0.22) 24%, transparent 28%),
+    linear-gradient(180deg, transparent 52%, rgba(0, 0, 0, 0.1) 76%, rgba(0, 0, 0, 0.28) 100%);
+}
+.sheet.is-jammed .jam-crease { opacity: 1; }
+
+/* 状态屏文字变红 */
+#machine.jammed #status,
+#machine[data-skin-kind="image"].jammed #status { color: #ff9d8f !important; }
+
+/* 倒纸屑键呼吸发光，提示去点它 */
+@keyframes dump-call {
+  0%, 100% { box-shadow: 0 0 0 rgba(255, 80, 40, 0); }
+  50% { box-shadow: 0 0 16px rgba(255, 80, 40, 0.7), 0 0 4px rgba(255, 130, 70, 0.7); }
+}
+#machine.jammed .dump-btn,
+#machine[data-skin-kind="image"].jammed .dump-btn {
+  color: #ffd2b8 !important;
+  animation: dump-call 1.1s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #machine.jammed .head-assembly,
+  #machine.jam-kick .head-assembly,
+  #machine.jammed .slot-glow,
+  #machine.jammed .dump-btn { animation: none !important; }
+}
+
+
+/* =========================================================
+   深色皮肤：震动作用在整机上，纸屑仓跟机头一起抖，接缝不会错开
+   ========================================================= */
+#machine[data-skin-kind="image"] .head-assembly { animation: none !important; }
+#machine[data-skin-kind="image"].shredding .chassis { animation: head-rumble 85ms linear infinite; }
+#machine[data-skin-kind="image"].heavy-load .chassis { animation: head-rumble-heavy 55ms linear infinite; }
+#machine[data-skin-kind="image"].jammed .chassis { animation: jam-twitch 2.6s ease-in-out infinite; }
+#machine[data-skin-kind="image"].jam-kick .chassis { animation: jam-kick var(--m-jam-kick, 560ms) cubic-bezier(0.3, 0.6, 0.3, 1) 1; }
+@media (prefers-reduced-motion: reduce) {
+  #machine[data-skin-kind="image"] .chassis { animation: none !important; }
+}
+
+
+/* =========================================================
+   界面缩放：整机以右上角为原点等比缩放
+   --lift = 停靠点到机身顶部的距离，--nose = 收起时露出的把手宽度
+   ========================================================= */
+#machine {
+  --ui-scale: 1;
+  --lift: 140px;
+  transform-origin: 100% 0;
+}
+
+html:not(.preview) #machine {
+  transform:
+    translate(calc((100% - var(--nose)) * var(--ui-scale)), calc(var(--lift) * -1 * var(--ui-scale)))
+    scale(var(--ui-scale));
+}
+html:not(.preview) #machine.open {
+  transform:
+    translate(calc(-12px * var(--ui-scale)), calc(var(--lift) * -1 * var(--ui-scale)))
+    scale(var(--ui-scale));
+}
+html.preview #machine,
+html.preview #machine.open {
+  transform: translate(0, calc(-195px * var(--ui-scale))) scale(var(--ui-scale));
+}
+@media (max-width: 780px) {
+  html.preview #machine,
+  html.preview #machine.open { transform: scale(var(--ui-scale)); transform-origin: 50% 0; }
+}
+#machine.resizing,
+#machine.resizing * { transition: none !important; }
+#machine.resizing { cursor: ew-resize; }
+
+/* 缩放把手：左边缘，平时半隐，鼠标移到机身上才浮现 */
+.resize-edge {
+  position: absolute;
+  z-index: 20;
+  touch-action: none;
+  left: -7px;
+  top: 150px;
+  bottom: 24px;
+  width: 12px;
+  cursor: ew-resize;
+}
+/* 边缘：一条细的凹槽导轨 */
+.resize-edge::after {
+  content: "";
+  position: absolute;
+  left: 5px;
+  top: 50%;
+  width: 3px;
+  height: 46px;
+  margin-top: -23px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.32) 50%, rgba(255, 255, 255, 0.05));
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45);
+  opacity: 0;
+  transition: opacity 180ms ease, height 180ms ease, margin-top 180ms ease;
+}
+#machine.open:not(.shredding):not(.jammed) .resize-edge::after,
+html.preview #machine:not(.shredding):not(.jammed) .resize-edge::after { opacity: 0.55; }
+.resize-edge:hover::after,
+#machine.resizing .resize-edge::after { opacity: 1 !important; height: 70px; margin-top: -35px; }
+/* 桌面模式：机身收起时把手不可点；浏览器预览没有收起状态，把手始终可用 */
+html:not(.preview) #machine:not(.open) .resize-edge { pointer-events: none; }
+
+#machine[data-skin="white"] .resize-edge::after,
+#machine[data-skin="braun"] .resize-edge::after {
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.04), rgba(0, 0, 0, 0.28) 50%, rgba(0, 0, 0, 0.04));
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.7);
+}
+
+
+/* =========================================================
+   拟物纸材（src/packs/sheets/<id>/，见 docs/SHEETS.md）
+   纸张按真实比例有大有小，最高约 176px，会高出进纸口上方的舞台：
+   舞台只裁掉进纸口以下的部分，上方和两侧不裁。
+   ========================================================= */
+#machine .feed-stage,
+#machine[data-skin-kind="image"] .feed-stage {
+  overflow: visible;
+  -webkit-mask-image: none;
+  mask-image: none;
+  clip-path: inset(-360px -120px 0 -120px);
+}
+#machine #pile {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: auto;
+  height: 100%;
+  margin: 0;
+}
+
+#pile .sheet.is-framed {
+  left: 50%;
+  right: auto;
+  bottom: 0;
+  width: var(--sw);
+  height: var(--sh);
+  margin-left: calc(var(--sw) * -0.5);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  overflow: visible;
+  color: inherit;
+}
+#pile .sheet.is-framed::before { content: none; }
+#pile .sheet.is-framed .sheet-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  /* 落影挂在静态纸面画布上（GPU 缓存一次），避免 ::after 每帧改 --fy 触发整张纸重做高斯模糊 */
+  filter:
+    drop-shadow(0 -1px 1px rgba(0, 0, 0, 0.18))
+    drop-shadow(0 -3px 8px rgba(0, 0, 0, 0.22));
+}
+
+/* 刀口压暗带：贴在进纸口上沿，跟着进纸深度（--fy）走，只压在纸面上 */
+#pile .sheet.is-framed::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: auto;
+  bottom: var(--fy, 0px);
+  height: 20px;
+  z-index: 2;
+  opacity: 1;
+  clip-path: none;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.16) 55%, rgba(0, 0, 0, 0.42) 100%);
+  -webkit-mask-image: var(--frame-url);
+  -webkit-mask-size: 100% var(--sh);
+  -webkit-mask-position: 0 calc(var(--fy, 0px) + 20px - var(--sh));
+  -webkit-mask-repeat: no-repeat;
+  mask-image: var(--frame-url);
+  mask-size: 100% var(--sh);
+  mask-position: 0 calc(var(--fy, 0px) + 20px - var(--sh));
+  mask-repeat: no-repeat;
+}
+#pile .sheet.is-framed.is-burning::after {
+  height: 34px;
+  -webkit-mask-position: 0 calc(var(--fy, 0px) + 34px - var(--sh));
+  mask-position: 0 calc(var(--fy, 0px) + 34px - var(--sh));
+  background: linear-gradient(180deg, transparent 0%, rgba(255, 92, 24, 0.55) 45%, rgba(30, 18, 12, 0.92) 82%, #0a0706 100%);
+}
+
+/* 卡纸折痕也只压在纸面上 */
+#pile .sheet.is-framed .jam-crease {
+  -webkit-mask-image: var(--frame-url);
+  -webkit-mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-image: var(--frame-url);
+  mask-size: 100% 100%;
+  mask-repeat: no-repeat;
+}
+
+/* 预览工作台：按钮多了一个，允许换行 */
+.desk-actions { flex-wrap: wrap; }
+
+
+/* 屏幕上正显示一条“点屏幕…”的提示（main.js 的 setOled(…, { tap })）：屏幕可点，标题变蓝。
+   以前按“缺不缺权限”决定能不能点，没开完全磁盘访问时屏幕一直可点，还挡住了“点屏幕更新” */
+#machine.tap-ready .oled-screen { cursor: pointer; }
+#machine.tap-ready #oled-state { color: #9ddcff; }
+
+
+/* =========================================================
+   浏览器预览：假的 Dock + 倒纸屑动画层（桌面端用独立的全屏透明窗口）
+   ========================================================= */
+#pour-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+}
+#fake-dock {
+  position: fixed;
+  left: 50%;
+  bottom: 6px;
+  z-index: 40;
+  display: none;
+  align-items: flex-end;
+  gap: 8px;
+  height: 64px;
+  padding: 7px 10px;
+  transform: translateX(-50%);
+  border-radius: 20px;
+  background: rgba(60, 64, 72, 0.42);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(18px) saturate(1.4);
+  pointer-events: none;
+}
+html.preview #fake-dock { display: flex; }
+#fake-dock i {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: linear-gradient(160deg, #8a93a6, #505868);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+#fake-dock i:nth-child(2) { background: linear-gradient(160deg, #6fb7ff, #2f6bd8); }
+#fake-dock i:nth-child(3) { background: linear-gradient(160deg, #ffd56b, #f08c1a); }
+#fake-dock i:nth-child(4) { background: linear-gradient(160deg, #7ee08f, #2a9a4a); }
+#fake-dock i:nth-child(5) { background: linear-gradient(160deg, #ff8a8a, #d8344a); }
+#fake-dock i:nth-child(6) { background: linear-gradient(160deg, #c79bff, #6a3fd0); }
+#fake-dock i.fake-folder { background: linear-gradient(160deg, #8fd0ff, #3a8fe0); }
+#fake-dock b {
+  align-self: center;
+  width: 1px;
+  height: 44px;
+  margin: 0 2px;
+  background: rgba(255, 255, 255, 0.28);
+}
+/* 废纸篓：半透明圆桶 */
+#fake-dock .fake-trash {
+  position: relative;
+  z-index: 2;
+  width: 48px;
+  height: 48px;
+  transform-origin: 50% 100%;
+  will-change: transform;
+}
+#fake-dock .fake-trash::before {
+  content: "";
+  position: absolute;
+  left: 9px;
+  right: 9px;
+  top: 6px;
+  bottom: 2px;
+  border-radius: 3px 3px 9px 9px / 3px 3px 6px 6px;
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0) 0 5px, rgba(255, 255, 255, 0.22) 5px 6px),
+    linear-gradient(180deg, rgba(235, 238, 244, 0.85), rgba(190, 196, 206, 0.8));
+  box-shadow: inset 0 -3px 6px rgba(0, 0, 0, 0.18), 0 2px 4px rgba(0, 0, 0, 0.3);
+}
+#fake-dock .fake-trash::after {
+  content: "";
+  position: absolute;
+  left: 7px;
+  right: 7px;
+  top: 3px;
+  height: 6px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #f4f6fa, #c9ced8);
+  box-shadow: inset 0 -2px 2px rgba(0, 0, 0, 0.2);
+}
+
+
+/* =========================================================
+   搭配面板：长按机身铭牌打开（主题 / 皮肤 / 音效 / 动效 / 纸张）
+   颜色来自皮肤的 colors.panelBg / panelText / panelDim / panelAccent
+   ========================================================= */
+#mix-panel {
+  position: absolute;
+  z-index: 30;
+  left: 10px;
+  right: 10px;
+  top: 8px;
+  bottom: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px 10px;
+  border-radius: 14px;
+  color: var(--c-panel-text, #e6e8eb);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0) 40%),
+    var(--c-panel-bg, rgba(18, 19, 22, 0.94));
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 10px 26px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(10px) saturate(1.2);
+  font-size: 12.5px;
+  cursor: default;
+  transform-origin: 30% 0;
+  animation: mix-in 180ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+#mix-panel[hidden] { display: none; }
+@keyframes mix-in {
+  from { opacity: 0; transform: scale(0.94) translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+#mix-panel .mix-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 2px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--c-panel-dim, #8a8f97);
+}
+#mix-panel .mix-head b { color: var(--c-panel-accent, #ff8a2a); font-weight: 700; letter-spacing: 0.06em; }
+#mix-panel .mix-row {
+  display: grid;
+  grid-template-columns: 34px 22px 1fr 22px;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+}
+#mix-panel .mix-k { color: var(--c-panel-dim, #8a8f97); font-size: 11.5px; }
+#mix-panel .mix-v {
+  overflow: hidden;
+  font-weight: 600;
+  text-align: center;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#mix-panel .mix-row.is-custom .mix-v { color: var(--c-panel-accent, #ff8a2a); }
+#mix-panel button {
+  border: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+#mix-panel .mix-step {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 6px;
+  font-size: 14px;
+  line-height: 22px;
+  background: rgba(255, 255, 255, 0.07);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 1px 0 rgba(0, 0, 0, 0.5);
+}
+#mix-panel .mix-step:hover { background: rgba(255, 255, 255, 0.14); }
+#mix-panel .mix-step:active { transform: translateY(1px); }
+#mix-panel .mix-step:disabled { opacity: 0.25; cursor: default; }
+#mix-panel .mix-foot { display: flex; justify-content: space-between; align-items: center; margin-top: auto; gap: 8px; }
+#mix-panel .mix-reset,
+#mix-panel .mix-close {
+  padding: 4px 9px;
+  border-radius: 7px;
+  font-size: 11.5px;
+  background: rgba(255, 255, 255, 0.08);
+}
+#mix-panel .mix-reset[hidden] { display: none; }
+#mix-panel .mix-reset { color: var(--c-panel-accent, #ff8a2a); }
+#mix-panel .mix-close { margin-left: auto; }
+#machine[data-tone="light"] #mix-panel {
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.12), inset 0 1px 0 #fff, 0 10px 26px rgba(0, 0, 0, 0.18);
+}
+#machine[data-tone="light"] #mix-panel .mix-step,
+#machine[data-tone="light"] #mix-panel .mix-reset,
+#machine[data-tone="light"] #mix-panel .mix-close {
+  background: rgba(0, 0, 0, 0.06);
+  box-shadow: inset 0 1px 0 #fff, 0 1px 0 rgba(0, 0, 0, 0.12);
+}
+
+
+/* =========================================================
+   撤销：电机倒转（刀齿反向滚、机身轻颤、指示灯变蓝），纸屑倒吸回去，纸张吐出来
+   ========================================================= */
+#rewind-layer {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 59;
+  pointer-events: none;
+}
+#machine.rewinding { --led: #38bdf8; }
+#machine.rewinding .roller { opacity: 1 !important; animation: s01-teeth-roll 140ms linear infinite reverse !important; }
+#machine[data-skin-kind="css"].rewinding .roller-back { animation: roller-spin-rev 110ms linear infinite !important; }
+#machine[data-skin-kind="css"].rewinding .roller-front { animation: roller-spin 95ms linear infinite !important; }
+#machine.rewinding .slot-glow {
+  opacity: 0.9;
+  background: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.8), transparent);
+}
+#machine[data-skin-kind="image"].rewinding .chassis,
+#machine[data-skin-kind="css"].rewinding .head-assembly {
+  animation: head-rumble 85ms linear infinite;
+}
+#machine.rewinding #status { color: #9ddcff !important; }
+
+/* 碎完后 8 秒内：屏幕可以点，点了撤销 */
+#machine.can-undo .oled-screen { cursor: pointer; }
+#machine.can-undo #oled-state { color: #9ddcff; }
+
+@media (prefers-reduced-motion: reduce) {
+  #machine.rewinding .chassis,
+  #machine.rewinding .head-assembly,
+  #machine.rewinding .roller,
+  #mix-panel,
+  #oled-counter.counter-arming { animation: none !important; }
+}
+
+/* 有新版本：屏幕可以点；指示灯慢慢呼吸成绿色 */
+#machine.has-update .oled-screen { cursor: pointer; }
+#machine.has-update #oled-state { color: #86efac; }
+#machine.has-update:not(.shredding):not(.rewinding) { --led: #4ade80; }
+
+/* 计数器：固定宽度不挤状态字；长按清零 */
+.oled-meta { min-width: 0; }
+#oled-state { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#oled-counter {
+  flex-shrink: 0;
+  min-width: 3.2ch;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+#oled-counter.counter-arming { animation: counter-arm 0.75s steps(6) forwards; color: #9ddcff !important; }
+#oled-counter.counter-rolling { color: #9ddcff !important; }
+@keyframes counter-arm {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+
+/* 机械滚轮计数器：每位一个滚轮，上下边缘渐隐像鼓面，转动时有一点拖影 */
+#oled-counter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  --cw-h: 1.1em;
+}
+#oled-counter .cw,
+#oled-counter .cw-fixed {
+  display: inline-block;
+  height: var(--cw-h);
+  line-height: var(--cw-h);
+  letter-spacing: 0;
+  text-align: center;
+}
+#oled-counter .cw + .cw,
+#oled-counter .cw + .cw-fixed,
+#oled-counter .cw-fixed + .cw { margin-left: 0.08em; }
+#oled-counter .cw {
+  position: relative;
+  width: 1ch;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 26%, #000 74%, transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0%, #000 26%, #000 74%, transparent 100%);
+}
+#oled-counter .cw-strip {
+  display: flex;
+  flex-direction: column;
+  will-change: transform;
+}
+#oled-counter .cw-strip > span {
+  display: block;
+  height: var(--cw-h);
+  line-height: var(--cw-h);
+}
+#oled-counter .cw.spinning .cw-strip > span {
+  text-shadow:
+    0 0.3em 0 color-mix(in srgb, currentColor 30%, transparent),
+    0 -0.3em 0 color-mix(in srgb, currentColor 18%, transparent);
+}
+#oled-counter .cw-fixed { transition: opacity 300ms ease; }
+#oled-counter .cw-fade { opacity: 0; }
+
+/* =========================================================
+   撤销键：灯灭 = 没有可撤销的；灯亮 = 可以撤销；倒转时蓝灯闪
+   ========================================================= */
+#undo-key .hw-btn-dot {
+  background: radial-gradient(circle at 40% 35%, #5a5e64 0%, #34373c 60%, #22252a 100%) !important;
+  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.6), 0 0.5px 0 rgba(255, 255, 255, 0.08) !important;
+  transition: background 200ms ease, box-shadow 200ms ease;
+}
+#undo-key .undo-key-label { opacity: 0.55; transition: opacity 200ms ease; }
+#undo-key.is-armed .undo-key-label { opacity: 1; }
+#undo-key.is-armed .hw-btn-dot {
+  background: radial-gradient(circle at 40% 35%, #ffe0b8 0%, #ffa24a 45%, #e46a12 100%) !important;
+  box-shadow: 0 0 7px rgba(255, 150, 60, 0.85), 0 0 2px rgba(255, 190, 120, 0.9) !important;
+}
+/* 刚碎完：灯“呼吸”几下，提示可以撤销 */
+#machine.can-undo #undo-key.is-armed .hw-btn-dot { animation: undo-lamp-breathe 1.1s ease-in-out 4; }
+@keyframes undo-lamp-breathe {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.6) saturate(1.2); }
+}
+#machine.rewinding #undo-key .hw-btn-dot {
+  background: radial-gradient(circle at 40% 35%, #d6f3ff 0%, #38bdf8 50%, #0369a1 100%) !important;
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.9) !important;
+  animation: undo-lamp-blink 180ms steps(2) infinite;
+}
+@keyframes undo-lamp-blink { 50% { opacity: 0.35; } }
+/* 倒转期间键被电机“吸住”按下去 */
+#machine.rewinding #undo-key { transform: translateY(1.5px); filter: brightness(0.92); }
+/* 没有可撤销时按：键空按一下，左右抖 */
+#undo-key.is-empty-press { animation: undo-key-nope 260ms ease; }
+@keyframes undo-key-nope {
+  20% { transform: translate(-1.5px, 1px); }
+  45% { transform: translate(1.5px, 1px); }
+  70% { transform: translate(-0.8px, 0.5px); }
+}
+/* 键上的小角标：还能撤销几批（超过 1 批才显示） */
+#undo-key[data-count]::after {
+  content: attr(data-count);
+  margin-left: 2px;
+  font-size: 0.68em;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.75;
+}
+@media (prefers-reduced-motion: reduce) {
+  #undo-key .hw-btn-dot, #undo-key { animation: none !important; }
+}
+
+/* 落稳的纸堆单独一层（引擎插在 #shred-canvas 前面，位置由引擎对齐），晃动走合成器 */
+#shred-pile {
+  position: absolute;
+  pointer-events: none;
+  will-change: transform;
+  visibility: hidden;
+}
+
+/* 性能面板（托盘菜单「性能面板」） */
+#perf-hud {
+  position: fixed;
+  left: 8px;
+  top: 8px;
+  z-index: 100;
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: rgba(10, 12, 15, 0.86);
+  color: #cfe3d4;
+  font: 11px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace;
+  white-space: pre;
+  pointer-events: none;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+}
+#perf-hud .bad { color: #fca5a5; }
+
+/* =========================================================
+   收起时侧耳里的东西（.dock-ear 里的 .ear-grille / .ear-trash）
+   跟机身同一套视觉语言：打孔 = 机身喇叭孔，小废纸篓 = 跟「S-01」一样的丝印。
+   空仓：普通丝印色，不发光。仓里有东西时废纸篓变色并微微发光，颜色跟机身指示灯一致：
+   有纸屑 = 琥珀、快满 = 橙、卡纸 = 红。
+   颜色都能在 skin.json 的 colors 里改：earInk、earInkHover、earHole、earGlowScraps / earGlowFull / earGlowJam
+   ========================================================= */
+#machine .dock-ear {
+  --ear-ink: var(--c-ear-ink, rgba(226, 228, 232, 0.74));
+  --ear-ink-hover: var(--c-ear-ink-hover, #f4f5f7);
+  --ear-hole: var(--c-ear-hole, #08090b);
+}
+#machine[data-tone="light"] .dock-ear {
+  --ear-ink: var(--c-ear-ink, rgba(52, 48, 42, 0.78));
+  --ear-ink-hover: var(--c-ear-ink-hover, #1c1a17);
+  --ear-hole: var(--c-ear-hole, #1d1b18);
+}
+#machine.has-scraps .dock-ear { --ear-glow: var(--c-ear-glow-scraps, var(--accent-amber)); }
+#machine.bin-full .dock-ear { --ear-glow: var(--c-ear-glow-full, var(--accent-orange)); }
+#machine.jammed .dock-ear { --ear-glow: var(--c-ear-glow-jam, var(--accent-red)); }
+
+/* 握把打孔：2 列 × 3 行，跟机身右上角的喇叭孔一样是黑色圆孔，下沿带一点高光 */
+.ear-grille {
+  display: block;
+  width: 9px;
+  height: 14px;
+  background: radial-gradient(circle at 50% 50%, var(--ear-hole) 0 1.15px, transparent 1.5px) 0 0 / 4.5px 4.67px;
+  filter: drop-shadow(0 0.6px 0 rgba(255, 255, 255, 0.12));
+  opacity: 0.92;
+}
+#machine[data-tone="light"] .ear-grille { filter: drop-shadow(0 0.6px 0 rgba(255, 255, 255, 0.75)); }
+
+/* 丝印小废纸篓 */
+.ear-trash {
+  display: block;
+  overflow: visible;
+  color: var(--ear-ink);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 -0.5px 0 rgba(0, 0, 0, 0.35));
+  transition: color 300ms ease, filter 300ms ease;
+}
+#machine[data-tone="light"] .ear-trash { filter: drop-shadow(0 0.6px 0 rgba(255, 255, 255, 0.7)); }
+.ear-trash .ear-ribs { stroke-width: 1.2; opacity: 0.7; }
+.ear-trash .ear-lid {
+  transform-box: fill-box;
+  transform-origin: 100% 100%;
+  transition: transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+/* 仓里有东西：变成指示灯颜色，微微发光 */
+#machine.has-scraps .ear-trash,
+#machine.jammed .ear-trash {
+  color: var(--ear-glow);
+  filter: drop-shadow(0 0 1px var(--ear-glow)) drop-shadow(0 0 4px color-mix(in srgb, var(--ear-glow) 60%, transparent));
+}
+
+/* 鼠标碰到侧耳：丝印提亮，盖子微微翘起 */
+#machine:not(.open):not(.has-scraps):not(.jammed) .dock-ear:hover .ear-trash { color: var(--ear-ink-hover); }
+#machine:not(.open) .dock-ear:hover .ear-lid { transform: translateY(-0.8px) rotate(8deg); }
+/* 拖着文件靠近：掀开盖子 */
+#machine.drag-over .ear-lid { transform: translate(-0.4px, -1.4px) rotate(16deg); }
+/* 刚收回去、仓里有纸屑：呼吸 3 下提醒；卡纸闪得快一些 */
+#machine:not(.open).has-scraps .ear-trash { animation: ear-breathe 2.2s ease-in-out 3; }
+#machine:not(.open).jammed .ear-trash { animation: ear-breathe 1.2s ease-in-out 6; }
+@keyframes ear-breathe {
+  0%, 100% { filter: drop-shadow(0 0 1px var(--ear-glow)) drop-shadow(0 0 4px color-mix(in srgb, var(--ear-glow) 60%, transparent)); }
+  50% { filter: drop-shadow(0 0 2px var(--ear-glow)) drop-shadow(0 0 9px var(--ear-glow)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ear-trash, .ear-trash * { animation: none !important; transition: none !important; }
+}

@@ -1,0 +1,44 @@
+{
+  "name": "安静办公",
+  "order": 2,
+  "description": "整体更小声，去掉卡通弹簧声和预热嗡嗡声",
+  "master": 0.6,
+  "events": {
+    "key.press": {
+      "gain": 0.7
+    },
+    "key.release": {
+      "mute": true
+    },
+    "key.click": {
+      "gain": 0.7
+    },
+    "motor.preheat": {
+      "mute": true
+    },
+    "shred.strip": {
+      "gain": 0.55
+    },
+    "shred.cross": {
+      "gain": 0.55
+    },
+    "shred.burn": {
+      "gain": 0.5
+    },
+    "jam": {
+      "gain": 0.6
+    },
+    "pour.suck": {
+      "gain": 0.5
+    },
+    "pour.pop": {
+      "mute": true
+    },
+    "pour.shrink": {
+      "mute": true
+    },
+    "pour.gulp": {
+      "gain": 0.7
+    }
+  }
+}

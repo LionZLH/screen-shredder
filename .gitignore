@@ -1,5 +1,21 @@
 node_modules
 dist
+
+# 编译检查的输出（scripts/check-build.sh）
+build-check.log
+build-dev.log
 .DS_Store
 src-tauri/target
+src-tauri/target.nosync
 src-tauri/gen
+
+# 发版时临时生成，别提交
+src-tauri/tauri.winsign.conf.json
+*.p12
+*.pfx
+*.p8
+*.key
+.token
+*.token
+__pycache__/
+*.pyc

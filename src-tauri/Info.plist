@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleIdentifier</key>
+	<string>com.ggzyyx.shredder</string>
+	<!-- 撤销时没有“完全磁盘访问”权限，会请 Finder 把文件从废纸篓搬回原处：系统弹窗里显示这句话 -->
+	<key>NSAppleEventsUsageDescription</key>
+	<string>撤销碎纸时，请 Finder 把文件从废纸篓放回原处。</string>
+</dict>
+</plist>

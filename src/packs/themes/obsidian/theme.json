@@ -1,0 +1,9 @@
+{
+  "name": "黑曜石",
+  "order": 1,
+  "description": "深色喷砂铝机身 · 机械音 · 卡通夸张动效",
+  "skin": "dark",
+  "sound": "mech",
+  "motion": "cartoon",
+  "sheets": "classic"
+}

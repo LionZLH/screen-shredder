@@ -1,0 +1,144 @@
+{
+  "name": "博朗象牙白",
+  "order": 2,
+  "label": "LIGHT",
+  "kind": "image",
+  "tone": "light",
+  "scale": 0.4,
+  "assets": {
+    "chassis": "chassis.png",
+    "knob": "knob.png",
+    "key": "key.png",
+    "keyLit": "key-lit.png",
+    "pill": "pill.png",
+    "binBack": "bin-back.png",
+    "binFront": "bin-front.png",
+    "dumpKey": "dump-key.png"
+  },
+  "chassis": {
+    "size": [
+      852,
+      630
+    ],
+    "split": 56,
+    "feedWidth": 740
+  },
+  "layout": {
+    "teeth": {
+      "x": 51,
+      "w": 744,
+      "backY": 30,
+      "backH": 26,
+      "frontH": 42
+    },
+    "lamp": {
+      "x": 44.5,
+      "y": 121.5,
+      "w": 83,
+      "h": 83
+    },
+    "plate": {
+      "x": 153,
+      "y": 138,
+      "w": 245,
+      "h": 55
+    },
+    "screen": {
+      "x": 51,
+      "y": 235,
+      "w": 747,
+      "h": 156
+    },
+    "keys": {
+      "y": 446,
+      "w": 128,
+      "h": 90,
+      "x": [
+        66,
+        209.5,
+        353
+      ]
+    },
+    "pick": {
+      "x": 573,
+      "y": 438,
+      "w": 226,
+      "h": 101
+    }
+  },
+  "bin": {
+    "size": [
+      621,
+      469
+    ],
+    "scale": 0.4715,
+    "anchor": {
+      "x": 59,
+      "y": 583
+    },
+    "canvas": {
+      "x": 20,
+      "y": 7
+    },
+    "dump": {
+      "x": 230,
+      "y": 343,
+      "w": 160,
+      "h": 72
+    },
+    "physics": {
+      "w": 272,
+      "h": 200,
+      "floor": 194,
+      "maxPile": 164,
+      "volume": 0.45
+    }
+  },
+  "machine": {
+    "lift": 165,
+    "earTop": 210,
+    "dock": {
+      "top": 299,
+      "bottom": 431
+    }
+  },
+  "fonts": {
+    "status": 15.5,
+    "meta": 12,
+    "counter": 12.5,
+    "key": 12.5,
+    "pick": 16,
+    "dump": 12
+  },
+  "colors": {
+    "oledMeta": "#868b92",
+    "oledCounter": "#a9adb3",
+    "status": "#eceef0",
+    "statusBusy": "#ffc6a8",
+    "statusError": "#fca5a5",
+    "key": "#3f3b35",
+    "keyHover": "#1c1a17",
+    "keyLit": "#fff7ec",
+    "keyLitGlow": "rgba(255, 224, 178, 0.95)",
+    "keyLitSpill": "rgba(255, 138, 42, 0.45)",
+    "keyLitSpillSoft": "rgba(255, 118, 28, 0.28)",
+    "keyLitAmbient": "rgba(255, 148, 52, 0.22)",
+    "keyLitAmbientMid": "rgba(255, 118, 28, 0.10)",
+    "pick": "#f6f4f0",
+    "dump": "#3b3833",
+    "dumpIdle": "#8c877e",
+    "dumpHover": "#1f1d1a",
+    "dumpFull": "#d95b12",
+    "dumpFullGlow": "rgba(255, 128, 38, 0.35)",
+    "ledOff": "#a8a39a",
+    "earFrom": "#dfd9ce",
+    "earMid": "#ece7de",
+    "earTo": "#e4dfd5",
+    "grip": "#b8b2a7",
+    "lipShadow": "rgba(40, 36, 30, 0.28)",
+    "panelBg": "rgba(244, 240, 233, 0.96)",
+    "panelText": "#2b2824",
+    "panelDim": "#78736a",
+    "panelAccent": "#e86a12"
+  }
+}
