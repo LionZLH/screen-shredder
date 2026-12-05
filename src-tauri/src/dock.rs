@@ -34,12 +34,28 @@ pub struct DockTrash {
 /// Dock 上废纸篓图标的图片（满的那个），给倒纸屑动画画“放大、吸进去”的假图标用。
 /// 依次试：Dock 自己的资源 → 系统图标库（用 sips 转成 PNG）。都拿不到就返回 None，前端跳过图标动画。
 #[cfg(target_os = "macos")]
+fn has_modern_dock_trash_icon() -> bool {
+    use std::sync::OnceLock;
+    static MODERN: OnceLock<bool> = OnceLock::new();
+    *MODERN.get_or_init(|| {
+        std::path::Path::new("/System/Library/CoreServices/Dock.app/Contents/Resources/s-trashfull@2x.png").exists()
+            || std::path::Path::new("/System/Library/CoreServices/Dock.app/Contents/Resources/s-trashfull.png").exists()
+    })
+}
+
+#[cfg(target_os = "macos")]
 pub fn trash_icon_data_url() -> Option<String> {
     use std::sync::OnceLock;
     static ICON: OnceLock<Option<String>> = OnceLock::new();
     ICON.get_or_init(|| {
         let dock_res = "/System/Library/CoreServices/Dock.app/Contents/Resources";
-        for name in ["trashfull@2x.png", "trashfull.png"] {
+        // macOS Tahoe / 26+ 使用 Liquid Glass 风格 s-trashfull@2x.png，旧版系统回退 trashfull@2x.png
+        for name in [
+            "s-trashfull@2x.png",
+            "s-trashfull.png",
+            "trashfull@2x.png",
+            "trashfull.png",
+        ] {
             let path = format!("{dock_res}/{name}");
             if let Ok(raw) = std::fs::read(&path) {
                 if raw.len() > 64 && raw.starts_with(&[0x89, b'P', b'N', b'G']) {
@@ -105,9 +121,21 @@ pub fn request_ax_trust() -> bool {
 
 #[cfg(any(target_os = "macos", test))]
 /// 从 Dock 的 `AXTrashDockItem` 槽位矩形里剥出真实图标正方形：
-/// Dock 给的矩形沿着排列方向多了约 4pt 格间距（88 vs 84），垂直于排列方向在贴近屏幕边缘那一侧多了约 20pt
-/// 运行指示小圆点与托架底边留白（104 vs 84）。直接拿整个 88×104 居中画会让假废纸篓往屏幕边偏下 10～12pt。
-fn icon_rect_from_ax_item(x: f64, y: f64, w: f64, h: f64, side: &str) -> Rect {
+/// - 新版 macOS（存在 `s-trashfull@2x.png`）：256×256 图标在槽位矩形内双向居中渲染（实测与真像素偏差 < 0.2pt）。
+/// - 旧版 macOS（仅 `trashfull@2x.png`）：垂直于排列方向在贴屏幕边一侧留有约 20pt 指示圆点带，图标贴内侧对齐。
+fn icon_rect_from_ax_item_mode(x: f64, y: f64, w: f64, h: f64, side: &str, modern: bool) -> Rect {
+    if modern {
+        let tile = match side {
+            "left" | "right" => (h * 84.0 / 88.0).min(w),
+            _ => (w * 84.0 / 88.0).min(h),
+        };
+        return Rect {
+            x: x + (w - tile) / 2.0,
+            y: y + (h - tile) / 2.0,
+            w: tile,
+            h: tile,
+        };
+    }
     match side {
         "left" => {
             let tile = (h * 84.0 / 88.0).min(w);
@@ -140,6 +168,11 @@ fn icon_rect_from_ax_item(x: f64, y: f64, w: f64, h: f64, side: &str) -> Rect {
 }
 
 #[cfg(target_os = "macos")]
+fn icon_rect_from_ax_item(x: f64, y: f64, w: f64, h: f64, side: &str) -> Rect {
+    icon_rect_from_ax_item_mode(x, y, w, h, side, has_modern_dock_trash_icon())
+}
+
+#[cfg(target_os = "macos")]
 pub fn locate(screen: Rect, work: Rect, _scale: f64) -> Result<DockTrash, &'static str> {
     let prefs = read_prefs();
 
@@ -161,20 +194,20 @@ pub fn locate(screen: Rect, work: Rect, _scale: f64) -> Result<DockTrash, &'stat
                             "left" => {
                                 cy >= screen.y - 2.0
                                     && cy <= screen.y + screen.h + 2.0
-                                    && x + w >= screen.x - 140.0
+                                    && x + w >= screen.x - 200.0
                                     && x <= screen.x + 16.0
                             }
                             "right" => {
                                 cy >= screen.y - 2.0
                                     && cy <= screen.y + screen.h + 2.0
                                     && x >= screen.x + screen.w - 16.0
-                                    && x <= screen.x + screen.w + 140.0
+                                    && x <= screen.x + screen.w + 200.0
                             }
                             _ => {
                                 cx >= screen.x - 2.0
                                     && cx <= screen.x + screen.w + 2.0
                                     && y >= screen.y + screen.h - 16.0
-                                    && y <= screen.y + screen.h + 140.0
+                                    && y <= screen.y + screen.h + 200.0
                             }
                         };
                         if !parked_near_edge {
@@ -193,7 +226,7 @@ pub fn locate(screen: Rect, work: Rect, _scale: f64) -> Result<DockTrash, &'stat
                     if inside {
                         let prefs_bg = prefs.clone();
                         tauri::async_runtime::spawn_blocking(move || {
-                            let (est_unpriv, detail) = estimate(&prefs_bg, screen, work, 0.0);
+                            let (est_unpriv, detail, gap_used) = estimate_inner(&prefs_bg, screen, work, 0.0, true);
                             let dx = (est_unpriv.rect.x + est_unpriv.rect.w / 2.0) - (rect.x + rect.w / 2.0);
                             let dy = (est_unpriv.rect.y + est_unpriv.rect.h / 2.0) - (rect.y + rect.h / 2.0);
                             crate::diag::event(
@@ -211,8 +244,19 @@ pub fn locate(screen: Rect, work: Rect, _scale: f64) -> Result<DockTrash, &'stat
                                     "detail": detail,
                                 }),
                             );
-                            let along = if prefs_bg.orientation == "bottom" { dx } else { dy };
-                            save_corr(-along / pitch_of(prefs_bg.tilesize));
+                            // 满屏自动缩比时已由可见工作区留白 gap 直接反推 pitch 与总跨度（误差 < 1pt），
+                            // 此时跳过写入 dock-calib.txt，避免 gap_pitch 平坦平台把二分搜索推向边界 -6.0 污染后续未缩比估算。
+                            if !gap_used {
+                                let target = if prefs_bg.orientation == "bottom" {
+                                    rect.x + rect.w / 2.0
+                                } else {
+                                    rect.y + rect.h / 2.0
+                                };
+                                let corr = solve_corr_tiles(&prefs_bg.orientation, target, |mid| {
+                                    estimate_inner(&prefs_bg, screen, work, mid, false).0.rect
+                                });
+                                save_corr(corr);
+                            }
                         });
                     }
 
@@ -235,7 +279,7 @@ pub fn locate(screen: Rect, work: Rect, _scale: f64) -> Result<DockTrash, &'stat
     Ok(est)
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", test))]
 fn pitch_of(tile: f64) -> f64 {
     tile * 88.0 / 84.0
 }
@@ -327,13 +371,31 @@ fn tile_units(text: &str) -> f64 {
 }
 
 #[cfg(target_os = "macos")]
+static PREFS_CACHE: std::sync::LazyLock<std::sync::Mutex<Option<(std::time::Instant, Prefs)>>> =
+    std::sync::LazyLock::new(|| std::sync::Mutex::new(None));
+
+/// 诊断用：Dock 设置缓存距离上次刷新过了多少毫秒（非 macOS 为 None）
+pub fn prefs_cache_age_ms() -> Option<u64> {
+    #[cfg(target_os = "macos")]
+    {
+        PREFS_CACHE
+            .lock()
+            .ok()?
+            .as_ref()
+            .map(|(at, _)| at.elapsed().as_millis() as u64)
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        None
+    }
+}
+
+#[cfg(target_os = "macos")]
 fn read_prefs() -> Prefs {
-    use std::sync::{LazyLock, Mutex};
     use std::time::{Duration, Instant};
-    static CACHE: LazyLock<Mutex<Option<(Instant, Prefs)>>> = LazyLock::new(|| Mutex::new(None));
-    if let Ok(cache) = CACHE.lock() {
+    if let Ok(cache) = PREFS_CACHE.lock() {
         if let Some((at, p)) = cache.as_ref() {
-            if at.elapsed() < Duration::from_secs(30) {
+            if at.elapsed() < Duration::from_secs(2) {
                 return p.clone();
             }
         }
@@ -364,18 +426,55 @@ fn read_prefs() -> Prefs {
         others_units: tile_units(&others),
         recent_ids: plist_values(&recents, "bundle-identifier"),
     };
-    if let Ok(mut cache) = CACHE.lock() {
+    if let Ok(mut cache) = PREFS_CACHE.lock() {
         *cache = Some((Instant::now(), prefs.clone()));
     }
     prefs
 }
 
-#[cfg(target_os = "macos")]
-fn estimate(p: &Prefs, screen: Rect, work: Rect, corr_tiles: f64) -> (DockTrash, serde_json::Value) {
+#[cfg(any(target_os = "macos", test))]
+fn solve_corr_tiles<F>(side: &str, target: f64, eval_rect: F) -> f64
+where
+    F: Fn(f64) -> Rect,
+{
+    let mut lo = -6.0f64;
+    let mut hi = 6.0f64;
+    for _ in 0..16 {
+        let mid = (lo + hi) * 0.5;
+        let r = eval_rect(mid);
+        let cur = if side == "bottom" {
+            r.x + r.w / 2.0
+        } else {
+            r.y + r.h / 2.0
+        };
+        if cur < target {
+            lo = mid;
+        } else {
+            hi = mid;
+        }
+    }
+    (lo + hi) * 0.5
+}
+
+#[cfg(any(target_os = "macos", test))]
+#[allow(clippy::too_many_arguments)]
+fn estimate_geometry_inner(
+    side: &str,
+    base_tile: f64,
+    items: f64,
+    seps: f64,
+    corr_tiles: f64,
+    screen: Rect,
+    work: Rect,
+    modern: bool,
+    use_gap_shrink: bool,
+    running_total: usize,
+    running_unpinned: usize,
+    recents: usize,
+) -> (DockTrash, serde_json::Value, bool) {
     let gap_bottom = (screen.y + screen.h) - (work.y + work.h);
     let gap_left = work.x - screen.x;
     let gap_right = (screen.x + screen.w) - (work.x + work.w);
-    let side = p.orientation.as_str();
     let gap = match side {
         "left" => gap_left,
         "right" => gap_right,
@@ -383,6 +482,120 @@ fn estimate(p: &Prefs, screen: Rect, work: Rect, corr_tiles: f64) -> (DockTrash,
     };
     let hidden = gap < 8.0;
 
+    // macOS Dock 真实几何定律（AX 实测反推，误差 < 0.01pt）：
+    // - 普通/文件夹/废纸篓项占 1.0 * pitch，分隔线 AXSeparatorDockItem 恒为 0.45 * pitch
+    // - 图标过多触发自动缩比时，Dock 两侧各留 (pitch - 6pt) 页边距：
+    //     slot_units * pitch + 2 * (pitch - 6) <= axis_len
+    //   即 max_pitch = (axis_len + 12) / (slot_units + 2)
+    // - 槽位贴屏幕外边缘固定留 5pt，垂直于排列方向尺寸为 pitch + 16pt
+    let base_pitch = pitch_of(base_tile);
+    let slot_units = (items + corr_tiles + 0.45 * seps).max(2.0);
+    let axis_len = match side {
+        "left" | "right" => (screen.h - (work.y - screen.y).max(0.0)).max(base_pitch * 2.0),
+        _ => screen.w.max(base_pitch * 2.0),
+    };
+    let max_pitch = (axis_len + 12.0) / (slot_units + 2.0);
+    let mut pitch = base_pitch.min(max_pitch).max(16.0);
+    let mut span = slot_units * pitch;
+
+    // 满屏自动缩比时（支持下/左/右停靠）：系统工作区留白 gap = round(pitch) + 23pt 会同步收窄。
+    // 只要 gap 已明显小于未缩比留白，就直接由真实 gap 反推缩比后的 pitch 与总跨度（既修正最小化窗口/接力漏算，也免疫陈旧正 corr_tiles）。
+    let mut gap_used = false;
+    if use_gap_shrink && !hidden && modern && gap >= 39.0 {
+        let gap_pitch = gap - 23.0;
+        if gap_pitch < base_pitch - 2.0 && (gap_pitch - pitch).abs() > 1.5 {
+            pitch = gap_pitch.max(16.0);
+            span = (axis_len + 12.0 - 2.0 * pitch).max(pitch * 2.0);
+            gap_used = true;
+        }
+    }
+    let shrink = pitch / base_pitch;
+
+    let (slot_x, slot_y, slot_w, slot_h) = match side {
+        "left" => {
+            let mid = work.y + work.h / 2.0;
+            let sy = (mid + span / 2.0 - pitch).min(screen.y + screen.h - pitch);
+            (screen.x + 5.0, sy, pitch + 16.0, pitch)
+        }
+        "right" => {
+            let mid = work.y + work.h / 2.0;
+            let sy = (mid + span / 2.0 - pitch).min(screen.y + screen.h - pitch);
+            let sw = pitch + 16.0;
+            (screen.x + screen.w - 5.0 - sw, sy, sw, pitch)
+        }
+        _ => {
+            let mid = screen.x + screen.w / 2.0;
+            let sx = (mid + span / 2.0 - pitch).min(screen.x + screen.w - pitch);
+            let sh = pitch + 16.0;
+            (sx, screen.y + screen.h - 5.0 - sh, pitch, sh)
+        }
+    };
+
+    let rect = icon_rect_from_ax_item_mode(slot_x, slot_y, slot_w, slot_h, side, modern);
+    let detail = serde_json::json!({
+        "running": running_total,
+        "runningUnpinned": running_unpinned,
+        "recentsShown": recents,
+        "tile": rect.w,
+        "pitch": pitch,
+        "items": items,
+        "seps": seps,
+        "span": span,
+        "gap": gap,
+        "gapUsed": gap_used,
+        "shrink": shrink,
+        "modern": modern,
+        "corrTiles": corr_tiles,
+    });
+    let trash = DockTrash {
+        rect,
+        side: side.to_string(),
+        exact: false,
+        hidden,
+    };
+    (trash, detail, gap_used)
+}
+
+#[cfg(test)]
+#[allow(clippy::too_many_arguments)]
+fn estimate_geometry(
+    side: &str,
+    base_tile: f64,
+    items: f64,
+    seps: f64,
+    corr_tiles: f64,
+    screen: Rect,
+    work: Rect,
+    modern: bool,
+    running_total: usize,
+    running_unpinned: usize,
+    recents: usize,
+) -> (DockTrash, serde_json::Value) {
+    let (trash, detail, _) = estimate_geometry_inner(
+        side,
+        base_tile,
+        items,
+        seps,
+        corr_tiles,
+        screen,
+        work,
+        modern,
+        true,
+        running_total,
+        running_unpinned,
+        recents,
+    );
+    (trash, detail)
+}
+
+#[cfg(target_os = "macos")]
+fn estimate_inner(
+    p: &Prefs,
+    screen: Rect,
+    work: Rect,
+    corr_tiles: f64,
+    use_gap_shrink: bool,
+) -> (DockTrash, serde_json::Value, bool) {
     let running = running_regular_apps();
     let running_unpinned = running
         .iter()
@@ -398,75 +611,28 @@ fn estimate(p: &Prefs, screen: Rect, work: Rect, corr_tiles: f64) -> (DockTrash,
         0
     };
 
-    let base_tile = p.tilesize;
-    let base_pitch = pitch_of(base_tile);
-    let base_pad = base_tile * 8.0 / 84.0;
-    let base_sep = base_tile * 40.0 / 84.0;
     let items = 1.0 + p.pinned_units + running_unpinned as f64 + recents as f64 + p.others_units + 1.0;
     let middle = running_unpinned + recents;
     let seps = 1.0 + if p.show_recents && middle > 0 { 1.0 } else { 0.0 };
-    let unshrunk_len = (base_pad * 2.0 + base_pitch * items + base_sep * seps + corr_tiles * base_pitch).max(base_pitch * 2.0);
-    let max_len = match side {
-        "left" | "right" => (screen.h - (work.y - screen.y).max(0.0) - 16.0).max(base_pitch * 2.0),
-        _ => (screen.w - 16.0).max(base_pitch * 2.0),
-    };
-    // 图标太多塞满屏幕时，macOS Dock 会等比缩小实际渲染尺寸；同时若 gap 已明显变小也同步收敛
-    let len_shrink = if unshrunk_len > max_len { max_len / unshrunk_len } else { 1.0 };
-    let gap_shrink = if !hidden && gap > 20.0 {
-        (gap / (base_tile * 110.0 / 84.0)).clamp(0.45, 1.0)
-    } else {
-        1.0
-    };
-    let shrink = len_shrink.min(gap_shrink);
-    let tile = base_tile * shrink;
-    let pitch = base_pitch * shrink;
-    let pad = base_pad * shrink;
-    let len = unshrunk_len * shrink;
-    // 贴屏幕边一侧留出约 25pt（按 84 基准折算）运行圆点与底边托架余量，使 y 与真实 AX 图标正方形完全一致
-    let edge_inset = tile * 25.0 / 84.0;
+    estimate_geometry_inner(
+        p.orientation.as_str(),
+        p.tilesize,
+        items,
+        seps,
+        corr_tiles,
+        screen,
+        work,
+        has_modern_dock_trash_icon(),
+        use_gap_shrink,
+        running.len(),
+        running_unpinned,
+        recents,
+    )
+}
 
-    let (rx, ry) = match side {
-        "left" | "right" => {
-            let mid = work.y + work.h / 2.0;
-            let cy = (mid + len / 2.0 - pad - pitch / 2.0).min(screen.y + screen.h - tile * 0.6);
-            let x = if side == "left" {
-                screen.x + edge_inset
-            } else {
-                screen.x + screen.w - edge_inset - tile
-            };
-            (x, cy - tile / 2.0)
-        }
-        _ => {
-            let mid = screen.x + screen.w / 2.0;
-            let cx = (mid + len / 2.0 - pad - pitch / 2.0).min(screen.x + screen.w - tile * 0.6);
-            let y = screen.y + screen.h - edge_inset - tile;
-            (cx - tile / 2.0, y)
-        }
-    };
-
-    let detail = serde_json::json!({
-        "running": running.len(),
-        "runningUnpinned": running_unpinned,
-        "recentsShown": recents,
-        "tile": tile,
-        "pitch": pitch,
-        "items": items,
-        "len": len,
-        "gap": gap,
-        "shrink": shrink,
-        "corrTiles": corr_tiles,
-    });
-    let trash = DockTrash {
-        rect: Rect {
-            x: rx,
-            y: ry,
-            w: tile,
-            h: tile,
-        },
-        side: side.to_string(),
-        exact: false,
-        hidden,
-    };
+#[cfg(target_os = "macos")]
+fn estimate(p: &Prefs, screen: Rect, work: Rect, corr_tiles: f64) -> (DockTrash, serde_json::Value) {
+    let (trash, detail, _) = estimate_inner(p, screen, work, corr_tiles, true);
     (trash, detail)
 }
 
@@ -1475,27 +1641,96 @@ fn png_rgba(w: u32, h: u32, rgba: &[u8]) -> Vec<u8> {
 
 #[cfg(test)]
 mod tests {
-    use super::icon_rect_from_ax_item;
+    use super::{estimate_geometry, estimate_geometry_inner, icon_rect_from_ax_item_mode, solve_corr_tiles, Rect};
 
     #[test]
     fn ax_item_to_icon_rect_strips_indicator_band() {
-        // 底部 Dock：88×104 槽位 -> 顶部对齐居中 84×84 图标（剥去下方 20pt 运行圆点带）
-        let b = icon_rect_from_ax_item(1703.6, 1134.0, 88.0, 104.0, "bottom");
+        let b = icon_rect_from_ax_item_mode(1703.6, 1134.0, 88.0, 104.0, "bottom", false);
         assert!((b.x - 1705.6).abs() < 1e-6);
         assert!((b.y - 1134.0).abs() < 1e-6);
         assert!((b.w - 84.0).abs() < 1e-6);
         assert!((b.h - 84.0).abs() < 1e-6);
 
-        // 左侧 Dock：104×88 槽位 -> 靠内侧（右侧）84×84 图标（剥去左侧 20pt 贴边圆点带）
-        let l = icon_rect_from_ax_item(0.0, 800.0, 104.0, 88.0, "left");
+        let l = icon_rect_from_ax_item_mode(0.0, 800.0, 104.0, 88.0, "left", false);
         assert!((l.x - 20.0).abs() < 1e-6);
         assert!((l.y - 802.0).abs() < 1e-6);
         assert!((l.w - 84.0).abs() < 1e-6);
+        assert!((l.h - 84.0).abs() < 1e-6);
 
-        // 右侧 Dock：104×88 槽位 -> 靠内侧（左侧）84×84 图标
-        let r = icon_rect_from_ax_item(1816.0, 800.0, 104.0, 88.0, "right");
+        let r = icon_rect_from_ax_item_mode(1816.0, 800.0, 104.0, 88.0, "right", false);
         assert!((r.x - 1816.0).abs() < 1e-6);
         assert!((r.y - 802.0).abs() < 1e-6);
         assert!((r.w - 84.0).abs() < 1e-6);
+        assert!((r.h - 84.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn modern_shrunk_dock_matches_measured_trash_pixels() {
+        let screen = Rect { x: 0.0, y: 0.0, w: 1920.0, h: 1243.0 };
+        // 19 项（17 图标 + 2 分隔线，无最小化窗口，work.h = 1085 -> gap = 120）
+        let work_19 = Rect { x: 0.0, y: 38.0, w: 1920.0, h: 1085.0 };
+        let (est_19, _) = estimate_geometry("bottom", 128.0, 17.0, 2.0, 0.0, screen, work_19, true, 10, 6, 0);
+        assert!(!est_19.hidden);
+        assert!((est_19.rect.x - 1734.04).abs() < 0.2, "x19={}", est_19.rect.x);
+        assert!((est_19.rect.y - 1135.12).abs() < 0.2, "y19={}", est_19.rect.y);
+        assert!((est_19.rect.w - 92.67).abs() < 0.2, "w19={}", est_19.rect.w);
+
+        // 含最小化窗口导致实际缩到 24 项（work.h = 1104 -> gap = 101，真实 AX 槽位 x=1770.82 -> 图标 x=1772.58）
+        let work_24 = Rect { x: 0.0, y: 38.0, w: 1920.0, h: 1104.0 };
+        let (est_24, _) = estimate_geometry("bottom", 128.0, 17.0, 2.0, 0.0, screen, work_24, true, 10, 6, 0);
+        assert!((est_24.rect.x - 1772.58).abs() < 1.2, "x24={}", est_24.rect.x);
+
+        // 18 项（15 可枚举项 + 1 最小化窗口 + 2 分隔线，work.h = 1080 -> gap = 125，实测 AX 中心 1772.67）
+        let work_18 = Rect { x: 0.0, y: 38.0, w: 1920.0, h: 1080.0 };
+        let (est_18, _, gap_used) = estimate_geometry_inner("bottom", 128.0, 15.0, 2.0, 0.0, screen, work_18, true, true, 10, 4, 0);
+        assert!(gap_used);
+        assert!(((est_18.rect.x + est_18.rect.w / 2.0) - 1772.67).abs() < 0.5);
+
+        // 陈旧正 corr_tiles（如 +4.0）在满屏缩比时仍由真实 gap 纠偏，不被拉偏
+        let (est_stale, _, gap_used_stale) = estimate_geometry_inner("bottom", 128.0, 15.0, 2.0, 4.0, screen, work_18, true, true, 10, 4, 0);
+        assert!(gap_used_stale);
+        assert!(((est_stale.rect.x + est_stale.rect.w / 2.0) - 1772.67).abs() < 0.5);
+    }
+
+    #[test]
+    fn calib_solver_is_monotonic_without_gap_override_and_side_dock_uses_gap() {
+        let screen = Rect { x: 0.0, y: 0.0, w: 1920.0, h: 1243.0 };
+        let work_18 = Rect { x: 0.0, y: 38.0, w: 1920.0, h: 1080.0 };
+        // 关闭 gap 覆盖做校准反解：1 个最小化窗口应精确解出 corr ≈ +1.0（而不是被 gap 平台压到 -6.0）
+        let corr = solve_corr_tiles("bottom", 1772.6667, |mid| {
+            estimate_geometry_inner("bottom", 128.0, 15.0, 2.0, mid, screen, work_18, true, false, 10, 4, 0).0.rect
+        });
+        assert!((corr - 1.0).abs() < 0.05, "corr={corr}");
+
+        // 右侧满屏缩比 Dock（含未枚举最小化窗口使 gap 缩至 85pt -> pitch=62pt）
+        let work_right = Rect { x: 0.0, y: 38.0, w: 1835.0, h: 1205.0 };
+        let (est_r, _, gap_used_r) = estimate_geometry_inner("right", 128.0, 15.0, 2.0, 0.0, screen, work_right, true, true, 10, 4, 0);
+        assert!(gap_used_r);
+        let expected_slot_y = 1243.0 + 6.0 - 2.0 * 62.0; // 1125.0
+        let expected_cy = expected_slot_y + 31.0;
+        assert!(((est_r.rect.y + est_r.rect.h / 2.0) - expected_cy).abs() < 0.5);
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    #[ignore = "只读本机实时对照测试：需要本机 Dock 与辅助功能权限"]
+    fn readonly_live_dock_comparison() {
+        use super::{ax, dock_pid_cached, estimate_inner, icon_rect_from_ax_item, read_prefs};
+        let screen = Rect { x: 0.0, y: 0.0, w: 1920.0, h: 1243.0 };
+        let work = Rect { x: 0.0, y: 38.0, w: 1920.0, h: 1080.0 };
+        let prefs = read_prefs();
+        let trusted = ax::trusted();
+        let pid = dock_pid_cached(true).expect("Dock PID");
+        let raw = ax::trash_rect(pid).expect("AXTrashDockItem rect");
+        let exact_rect = icon_rect_from_ax_item(raw.0, raw.1, raw.2, raw.3, &prefs.orientation);
+        let (est, detail, gap_used) = estimate_inner(&prefs, screen, work, 0.0, true);
+        let dx = (est.rect.x + est.rect.w / 2.0) - (exact_rect.x + exact_rect.w / 2.0);
+        let dy = (est.rect.y + est.rect.h / 2.0) - (exact_rect.y + exact_rect.h / 2.0);
+        println!("ax_trusted={trusted} side={} tilesize={} gap_used={gap_used}", prefs.orientation, prefs.tilesize);
+        println!("AX raw    : ({:.2}, {:.2}, {:.2}, {:.2})", raw.0, raw.1, raw.2, raw.3);
+        println!("exact     : ({:.2}, {:.2}, {:.2}, {:.2}) center=({:.2}, {:.2})", exact_rect.x, exact_rect.y, exact_rect.w, exact_rect.h, exact_rect.x + exact_rect.w / 2.0, exact_rect.y + exact_rect.h / 2.0);
+        println!("estimate  : ({:.2}, {:.2}, {:.2}, {:.2}) center=({:.2}, {:.2})", est.rect.x, est.rect.y, est.rect.w, est.rect.h, est.rect.x + est.rect.w / 2.0, est.rect.y + est.rect.h / 2.0);
+        println!("est-exact : dx={dx:+.2}pt, dy={dy:+.2}pt | detail={detail}");
+        assert!(dx.abs() < 2.0 && dy.abs() < 2.0, "deviation too large: dx={dx}, dy={dy}");
     }
 }

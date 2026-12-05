@@ -19,3 +19,4 @@ src-tauri/tauri.winsign.conf.json
 *.token
 __pycache__/
 *.pyc
+selftest-logs/

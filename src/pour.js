@@ -76,12 +76,15 @@ async function handle(payload) {
     hidden: !!payload.hidden,
     virtual: !!payload.virtual,
     side: payload.side,
+    from: payload.from,
     to: payload.to,
     hasIcon: !!prep.icon, // 没图标 = 不画“废纸篓放大、吞纸”
     items: payload.items?.length ?? 0,
     view: `${window.innerWidth}x${window.innerHeight}`,
+    expView: payload.screen ? `${Math.round(payload.screen.w)}x${Math.round(payload.screen.h)}` : null,
     winPos: [window.screenX, window.screenY],
     dpr: window.devicePixelRatio || 1,
+    vis: document.visibilityState,
   };
   if (current && current.add(payload, prep, onShown)) {
     current.ids.push(id);

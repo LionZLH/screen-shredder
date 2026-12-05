@@ -6,7 +6,7 @@ mod trash;
 mod updater;
 
 use serde::Serialize;
-use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 use tauri::{
     menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem},
     tray::TrayIconBuilder,
@@ -121,6 +121,7 @@ struct PourState {
 }
 
 static POUR_BUILD_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+static LAST_POUR_AT_MS: AtomicU64 = AtomicU64::new(0);
 
 static POUR: std::sync::LazyLock<std::sync::Mutex<PourState>> = std::sync::LazyLock::new(|| {
     std::sync::Mutex::new(PourState {
@@ -150,10 +151,7 @@ async fn start_pour(
         st.gen = st.gen.wrapping_add(1);
         st.destroy_at = None;
     }
-    let monitor = window
-        .primary_monitor()
-        .map_err(|err| err.to_string())?
-        .ok_or("找不到主屏幕")?;
+    let monitor = get_target_monitor(&window)?;
     let scale = monitor.scale_factor();
     let mpos = *monitor.position();
     let msize = *monitor.size();
@@ -250,13 +248,33 @@ async fn start_pour(
     let _ = win.show();
     lift_above_other_windows(&win);
 
-    // 读取倒纸屑窗口真实的逻辑原点（防止多屏或菜单栏约束引起任何隐性窗口偏移）
-    let (pour_x, pour_y) = match (win.inner_position(), win.scale_factor()) {
-        (Ok(p), Ok(ps)) if ps > 0.0 => (p.x as f64 / ps, p.y as f64 / ps),
+    // 读取倒纸屑窗口真实的逻辑原点与尺寸（防止多屏或菜单栏约束引起任何隐性窗口偏移）
+    let pour_scale = win.scale_factor().ok().filter(|s| *s > 0.0).unwrap_or(scale);
+    let (pour_x, pour_y) = match win.inner_position() {
+        Ok(p) => (p.x as f64 / pour_scale, p.y as f64 / pour_scale),
         _ => (screen.x, screen.y),
     };
+    let pour_size = win
+        .inner_size()
+        .ok()
+        .map(|s| [s.width as f64 / pour_scale, s.height as f64 / pour_scale]);
 
-    // 诊断：倒纸屑往哪倒
+    let wscale = window.scale_factor().map_err(|err| err.to_string())?;
+    let inner = window.inner_position().map_err(|err| err.to_string())?;
+    let main_x = inner.x as f64 / wscale;
+    let main_y = inner.y as f64 / wscale;
+    let from = serde_json::json!({
+        "x": main_x + rect.x - pour_x,
+        "y": main_y + rect.y - pour_y,
+        "w": rect.w,
+        "h": rect.h,
+    });
+    let now_ms = diag::now_ms();
+    let prev_ms = LAST_POUR_AT_MS.swap(now_ms, Ordering::Relaxed);
+    let since_last_ms = if prev_ms > 0 { Some(now_ms.saturating_sub(prev_ms)) } else { None };
+    let win_rect_age_ms = win_rect().map(|r| r.updated_at.elapsed().as_millis() as u64);
+
+    // 诊断：倒纸屑往哪倒（含窗口位置、缩放、屏幕与缓存年龄，方便排查时好时坏）
     diag::event(
         "pour-locate",
         serde_json::json!({
@@ -267,10 +285,19 @@ async fn start_pour(
             "hidden": trash.as_ref().map(|t| t.hidden),
             "side": trash.as_ref().map(|t| t.side.clone()),
             "rect": trash.as_ref().map(|t| t.rect),
+            "from": from,
             "screen": screen,
             "work": work,
+            "mon": monitor.name(),
+            "mainPos": [main_x, main_y],
+            "mainScale": wscale,
             "pourOrigin": [pour_x, pour_y],
+            "pourSize": pour_size,
+            "pourScale": pour_scale,
             "scale": scale,
+            "sinceLastMs": since_last_ms,
+            "prefsAgeMs": dock::prefs_cache_age_ms(),
+            "winRectAgeMs": win_rect_age_ms,
             "sysIcon": sys_icon.is_some(),
             "iconUsed": icon.is_some(),
             "pourWin": pour_existed,
@@ -279,14 +306,6 @@ async fn start_pour(
         }),
     );
 
-    let wscale = window.scale_factor().map_err(|err| err.to_string())?;
-    let inner = window.inner_position().map_err(|err| err.to_string())?;
-    let from = serde_json::json!({
-        "x": inner.x as f64 / wscale + rect.x - pour_x,
-        "y": inner.y as f64 / wscale + rect.y - pour_y,
-        "w": rect.w,
-        "h": rect.h,
-    });
     let to = match trash.as_ref() {
         Some(t) => serde_json::json!({
             "x": t.rect.x - pour_x,
@@ -302,6 +321,10 @@ async fn start_pour(
         "to": to,
         "virtual": is_virtual,
         "reason": miss,
+        "screen": {
+            "w": screen.w,
+            "h": screen.h,
+        },
         "work": {
             "x": work.x - pour_x,
             "y": work.y - pour_y,
@@ -731,8 +754,8 @@ fn start_perm_watch(app: tauri::AppHandle) {
         refresh_permission_menu(&app);
 
         if let Some(window) = app.get_webview_window("main") {
-            let changed = match (win_rect(), window.primary_monitor()) {
-                (Some(cached), Ok(Some(mon))) => {
+            let changed = match (win_rect(), get_target_monitor(&window)) {
+                (Some(cached), Ok(mon)) => {
                     let s = mon.scale_factor();
                     let a = mon.work_area();
                     let w = PANEL_WIDTH.load(Ordering::Relaxed) as f64;
@@ -892,6 +915,7 @@ struct WinRect {
     w: f64,
     h: f64,
     scale: f64,
+    updated_at: std::time::Instant,
 }
 
 static WIN_RECT: std::sync::Mutex<Option<WinRect>> = std::sync::Mutex::new(None);
@@ -1076,11 +1100,31 @@ fn haptic(window: WebviewWindow, pattern: Option<isize>) {
     }
 }
 
-fn place(window: &WebviewWindow) -> Result<(), String> {
-    let monitor = window
+fn get_target_monitor(window: &WebviewWindow) -> Result<tauri::Monitor, String> {
+    if let Ok(val) = std::env::var("SHREDDER_MONITOR") {
+        if let Ok(monitors) = window.available_monitors() {
+            let val_lower = val.trim().to_lowercase();
+            if val_lower == "external" || val_lower == "secondary" || val_lower == "sidecar" || val_lower == "1" {
+                if let Ok(Some(primary)) = window.primary_monitor() {
+                    if let Some(other) = monitors.into_iter().find(|m| m.name() != primary.name()) {
+                        return Ok(other);
+                    }
+                }
+            } else if let Ok(idx) = val.parse::<usize>() {
+                if let Some(m) = monitors.into_iter().nth(idx) {
+                    return Ok(m);
+                }
+            }
+        }
+    }
+    window
         .primary_monitor()
         .map_err(|err| err.to_string())?
-        .ok_or("找不到主屏幕")?;
+        .ok_or_else(|| "找不到主屏幕".to_string())
+}
+
+fn place(window: &WebviewWindow) -> Result<(), String> {
+    let monitor = get_target_monitor(window)?;
     let area = monitor.work_area();
     let scale = monitor.scale_factor();
     let width = (PANEL_WIDTH.load(Ordering::Relaxed) as f64 * scale).round() as u32;
@@ -1094,6 +1138,7 @@ fn place(window: &WebviewWindow) -> Result<(), String> {
             w: width as f64 / scale,
             h: height as f64 / scale,
             scale,
+            updated_at: std::time::Instant::now(),
         });
     }
 
@@ -1137,6 +1182,20 @@ fn lift_above_other_windows(window: &WebviewWindow) {
     }
 }
 
+fn build_edition() -> &'static str {
+    if cfg!(debug_assertions) {
+        "dev"
+    } else if option_env!("SHREDDER_EDITION") == Some("official") {
+        "official"
+    } else {
+        "community"
+    }
+}
+
+fn build_id() -> Option<&'static str> {
+    option_env!("SHREDDER_BUILD_ID").filter(|s| !s.is_empty())
+}
+
 fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
     #[cfg(target_os = "macos")]
     let (ax_status, sep0) = {
@@ -1158,10 +1217,13 @@ fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
     let reset_count = MenuItem::with_id(app, "reset-count", "计数器清零（也可以长按机身屏幕 1 秒）", true, None::<&str>)?;
     let theme = MenuItem::with_id(app, "theme", "切换主题（长按机身铭牌可自由搭配）", true, None::<&str>)?;
     let version = app.package_info().version.to_string();
-    let update_label = if cfg!(feature = "updater") {
-        format!("检查更新（当前 v{version}）")
-    } else {
-        format!("v{version} · 开发版（不自动更新）")
+    let edition = build_edition();
+    let update_label = match (cfg!(feature = "updater"), edition) {
+        (true, "official") => format!("检查更新（官方版 v{version}）"),
+        (true, _) => format!("检查更新（当前 v{version}）"),
+        (false, "official") => format!("v{version} · 官方发行版"),
+        (false, "dev") => format!("v{version} · 开发版（不自动更新）"),
+        (false, _) => format!("v{version} · 社区自编译版（不自动更新）"),
     };
     let update = MenuItem::with_id(app, "update", update_label, cfg!(feature = "updater"), None::<&str>)?;
     let perf = MenuItem::with_id(app, "perf", "性能面板（再点一次关闭）", true, None::<&str>)?;
@@ -1231,6 +1293,7 @@ fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
     diag::event(
         "tray",
         serde_json::json!({
+            "edition": edition,
             "autostartAllowed": can_autostart(),
             "autostartOn": autostart_enabled(app.handle()),
             "perf": cfg!(debug_assertions)
@@ -1303,7 +1366,7 @@ pub fn run() {
                 trash::init_undo_store(dir); // 读回上次的撤销记录
             }
             if let Ok(dir) = app.path().app_log_dir() {
-                diag::init(dir, &app.package_info().version.to_string());
+                diag::init(dir, &app.package_info().version.to_string(), build_edition(), build_id());
             }
             // 不再监听废纸篓（Finder 里删除触发碎纸的功能去掉了：卸载一个 App 就会碎上百张）
             start_perm_watch(app.handle().clone());

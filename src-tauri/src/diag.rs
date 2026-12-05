@@ -13,7 +13,7 @@ use std::sync::Mutex;
 static PATH: Mutex<Option<PathBuf>> = Mutex::new(None);
 const MAX_BYTES: u64 = 512 * 1024;
 
-pub fn init(dir: PathBuf, version: &str) {
+pub fn init(dir: PathBuf, version: &str, edition: &str, build_id: Option<&str>) {
     let _ = std::fs::create_dir_all(&dir);
     if let Ok(mut g) = PATH.lock() {
         *g = Some(dir.join("diag.log"));
@@ -24,6 +24,8 @@ pub fn init(dir: PathBuf, version: &str) {
             "os": std::env::consts::OS,
             "arch": std::env::consts::ARCH,
             "version": version,
+            "edition": edition,
+            "buildId": build_id,
         }),
     );
 }

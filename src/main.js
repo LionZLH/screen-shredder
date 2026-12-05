@@ -3301,6 +3301,84 @@ async function runSelftest(files, opts = []) {
   step("start", { files: files.length });
   await wait(3000); // 等启动时的提示过去
 
+  // 连续倒纸屑压测模式（SHREDDER_SELFTEST_OPTS=pourstress）：
+  // 用模拟碎纸填仓 + 真实桌面倒纸屑链路，连续跑 24 次，覆盖冷启动建窗、连续快倒、机身移动/缩放、
+  // 等待 >45 秒触发倒纸屑窗销毁再重建、切换 Dock 自动隐藏与还原，记录每一步定位与动画结果。
+  if (has("pourstress")) {
+    const waitPourIdle = async (maxMs = 7000) => {
+      const end = Date.now() + maxMs;
+      while (pourSession && Date.now() < end) await wait(80);
+    };
+    const doOnePour = async (idx, tag, { quick = false } = {}) => {
+      await enqueue(() =>
+        runReports([{ name: `stress-${idx}.txt`, ext: "txt", bytes: 512, isDir: false, trashed: true }], { simulated: true }),
+      );
+      await wait(quick ? 250 : 650);
+      await ensureOut();
+      step("pour-trigger", { idx, tag });
+      dumpBtn.click();
+      if (!quick) {
+        await waitPourIdle(7000);
+        await wait(250);
+      } else {
+        // 刻意在上一轮即将结束时再触发下一轮，压测 pour_done / pour_reveal 竞态
+        await waitPourIdle(7000);
+        await wait(20);
+      }
+    };
+    const savedRatio = dockRatio;
+    const savedScale = uiScale;
+    let idx = 0;
+
+    // 阶段 A：冷建窗 + 连续正常/紧贴结束连倒（6 次）
+    step("phase-a");
+    for (let i = 0; i < 6; i += 1) {
+      await doOnePour(++idx, i === 0 ? "cold" : i >= 3 ? "tight" : "warm", { quick: i >= 3 });
+    }
+
+    // 阶段 B：移动机身位置 + 改缩放（6 次）
+    step("phase-b-move");
+    const moves = [
+      { r: 0.14, s: 1.0, tag: "move-top" },
+      { r: 0.5, s: 1.0, tag: "move-mid" },
+      { r: 0.84, s: 1.0, tag: "move-bot" },
+      { r: 0.45, s: 1.3, tag: "scale-1.3" },
+      { r: 0.72, s: 0.8, tag: "scale-0.8" },
+      { r: savedRatio, s: savedScale, tag: "move-restore" },
+    ];
+    for (const m of moves) {
+      applyUiScale(m.s);
+      applyDockRatio(m.r);
+      await wait(350);
+      await doOnePour(++idx, m.tag);
+    }
+
+    // 阶段 C：闲置 48 秒触发 pour_done 销毁倒纸屑窗口，再重建倒 4 次
+    step("phase-c-wait48s");
+    await wait(48000);
+    for (let i = 0; i < 4; i += 1) {
+      await doOnePour(++idx, i === 0 ? "post-48s-rebuild" : "post-48s-warm");
+    }
+
+    // 阶段 D：配合外部脚本切换 Dock 自动隐藏（开 4 次 → 还原 4 次）
+    step("phase-d-autohide-on");
+    await wait(5000);
+    for (let i = 0; i < 4; i += 1) {
+      await doOnePour(++idx, `autohide-on-${i + 1}`);
+    }
+    step("phase-d-autohide-off");
+    await wait(5000);
+    for (let i = 0; i < 4; i += 1) {
+      await doOnePour(++idx, `autohide-off-${i + 1}`);
+    }
+
+    applyUiScale(savedScale);
+    applyDockRatio(savedRatio);
+    await waitPourIdle(7000);
+    step("done", { totalPours: idx });
+    return;
+  }
+
   const single = has("rapidonly") ? [] : files.slice(0, 2);
   const rapid = has("rapidonly") ? files : files.slice(2);
   for (const path of single) {

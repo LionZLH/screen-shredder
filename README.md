@@ -63,14 +63,11 @@ npm run tauri build
 
 ---
 
-## 🎨 主题包：皮肤 · 音效 · 动效 · 纸张
+## 🎨 主题
 
-外观、声音、手感、纸张样式都是可以单独替换的「包」，放在 `src/packs/`。
 仓库内置 **黑曜石（`obsidian`）** 与 **博朗象牙白（`ivory-mac`）** 两套免费基础主题。
 **单击机身铭牌换主题，长按铭牌自由搭配**（比如黑曜石皮肤配安静音效、克制动效）。
-
-想做自己的主题：复制对应的 `_template` 文件夹，照着 [docs/THEMES.md](docs/THEMES.md) 改就行，不用改代码。
-相关规格文档：[SKINNING.md](docs/SKINNING.md) · [SOUNDS.md](docs/SOUNDS.md) · [MOTION.md](docs/MOTION.md) · [SHEETS.md](docs/SHEETS.md)
+更多限定皮肤与音效包随官方发行版提供。
 
 ---
 
