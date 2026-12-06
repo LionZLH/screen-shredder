@@ -92,7 +92,7 @@
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDU0NDdDNjBGNDI3Njc0MUMKUldRY2RIWkNEOFpIVkl5dzNwM0NVT0tpKzkrNDBEcGgvOUVpaVV1OUZDYWRocktoV290UUJkRUIK",
       "endpoints": [
         "https://github.com/LionZLH/screen-shredder/releases/latest/download/latest.json",
-        "https://gitee.com/EvanWorks/screen-shredder-releases/raw/master/latest.json"
+        "https://gitee.com/EvanWorks/screen-shredder/raw/master/latest.json"
       ],
       "windows": {
         "installMode": "passive"

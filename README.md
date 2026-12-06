@@ -7,7 +7,7 @@
     <a href="https://github.com/LionZLH/screen-shredder/releases/latest">
       <img src="https://img.shields.io/github/v/release/LionZLH/screen-shredder?color=ea580c&label=Download&style=for-the-badge" alt="Download Latest" />
     </a>
-    <a href="https://gitee.com/EvanWorks/screen-shredder-releases/releases">
+    <a href="https://gitee.com/EvanWorks/screen-shredder/releases">
       <img src="https://img.shields.io/badge/国内镜像-Gitee%20Releases-16a34a?style=for-the-badge" alt="Gitee Mirror" />
     </a>
     <img src="https://img.shields.io/badge/Platform-macOS%20%7C%20Windows-2563eb?style=for-the-badge" alt="Platform" />
@@ -76,7 +76,7 @@
 
 ## 📥 下载安装
 
-前往 [**GitHub Releases 发布页**](https://github.com/LionZLH/screen-shredder/releases/latest)（国内网络推荐 [**Gitee 镜像站**](https://gitee.com/EvanWorks/screen-shredder-releases/releases)）下载安装包，双击即可使用：
+前往 [**GitHub Releases 发布页**](https://github.com/LionZLH/screen-shredder/releases/latest)（国内网络推荐 [**Gitee 镜像站**](https://gitee.com/EvanWorks/screen-shredder/releases)）下载安装包，双击即可使用：
 
 | 系统环境 | 下载文件名 | 适用设备 |
 | :--- | :--- | :--- |
@@ -102,7 +102,7 @@
 公开仓库代码可直接编译运行（**自编译版本默认同样启用双源自动更新，方便接收后续新功能推送**）：
 
 ```bash
-# 1. 克隆仓库
+# 1. 克隆仓库（国内网络可直接改用 Gitee 镜像：https://gitee.com/EvanWorks/screen-shredder.git）
 git clone https://github.com/LionZLH/screen-shredder.git
 cd screen-shredder
 
