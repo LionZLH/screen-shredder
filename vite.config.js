@@ -23,6 +23,7 @@ export default defineConfig({
       input: {
         main: resolve(__dirname, "index.html"),
         pour: resolve(__dirname, "pour.html"),
+        about: resolve(__dirname, "about.html"),
       },
     },
   },

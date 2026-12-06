@@ -4,7 +4,8 @@
   "description": "屏幕碎纸机窗口权限（窗口尺寸与穿透统一由 Rust 端控制）",
   "windows": [
     "main",
-    "pour"
+    "pour",
+    "about"
   ],
   "permissions": [
     "core:default"

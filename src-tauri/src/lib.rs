@@ -1196,6 +1196,68 @@ fn build_id() -> Option<&'static str> {
     option_env!("SHREDDER_BUILD_ID").filter(|s| !s.is_empty())
 }
 
+#[tauri::command]
+fn about_info(app: tauri::AppHandle) -> serde_json::Value {
+    serde_json::json!({
+        "version": app.package_info().version.to_string(),
+        "edition": build_edition(),
+        "buildId": build_id(),
+        "os": std::env::consts::OS,
+        "arch": std::env::consts::ARCH,
+    })
+}
+
+#[tauri::command]
+fn open_external_url(url: String) -> Result<(), String> {
+    let allowed = url == "https://github.com/LionZLH/screen-shredder"
+        || url.starts_with("https://github.com/LionZLH/screen-shredder/")
+        || url == "https://gitee.com/EvanWorks/screen-shredder-releases"
+        || url.starts_with("https://gitee.com/EvanWorks/screen-shredder-releases/");
+    if !allowed {
+        return Err("仅支持打开官方项目主页链接".into());
+    }
+    #[cfg(target_os = "macos")]
+    {
+        let mut cmd = std::process::Command::new("/usr/bin/open");
+        cmd.arg(&url);
+        spawn_reaped(cmd);
+    }
+    #[cfg(windows)]
+    {
+        let mut cmd = std::process::Command::new("rundll32");
+        cmd.args(["url.dll,FileProtocolHandler", &url]);
+        spawn_reaped(cmd);
+    }
+    Ok(())
+}
+
+fn open_about_window(app: &tauri::AppHandle) {
+    if let Some(win) = app.get_webview_window("about") {
+        let _ = win.unminimize();
+        let _ = win.show();
+        let _ = win.set_focus();
+        return;
+    }
+    if let Ok(win) = tauri::WebviewWindowBuilder::new(
+        app,
+        "about",
+        tauri::WebviewUrl::App("about.html".into()),
+    )
+    .title("关于屏幕碎纸机")
+    .inner_size(680.0, 446.0)
+    .resizable(false)
+    .maximizable(false)
+    .minimizable(false)
+    .background_color(tauri::window::Color(21, 23, 26, 255))
+    .center()
+    .focused(true)
+    .build()
+    {
+        let _ = win.show();
+        let _ = win.set_focus();
+    }
+}
+
 fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
     #[cfg(target_os = "macos")]
     let (ax_status, sep0) = {
@@ -1229,6 +1291,7 @@ fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
     let update = MenuItem::with_id(app, "update", update_label, cfg!(feature = "updater"), None::<&str>)?;
     let perf = MenuItem::with_id(app, "perf", "性能面板（再点一次关闭）", true, None::<&str>)?;
     let diag_item = MenuItem::with_id(app, "diag", "打开诊断日志（反馈问题时附上）", true, None::<&str>)?;
+    let about = MenuItem::with_id(app, "about", "关于屏幕碎纸机…", true, None::<&str>)?;
     let sep = PredefinedMenuItem::separator(app)?;
     let autostart = CheckMenuItem::with_id(app, "autostart", autostart_label(), can_autostart(), autostart_enabled(app.handle()), None::<&str>)?;
     app.manage(AutostartMenu(autostart.clone()));
@@ -1248,7 +1311,7 @@ fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
     if cfg!(debug_assertions) {
         items.push(&perf);
     }
-    let tail: [&dyn tauri::menu::IsMenuItem<tauri::Wry>; 3] = [&diag_item, &update, &quit];
+    let tail: [&dyn tauri::menu::IsMenuItem<tauri::Wry>; 4] = [&diag_item, &update, &about, &quit];
     items.extend(tail);
     let menu = Menu::with_items(app, &items)?;
 
@@ -1264,6 +1327,7 @@ fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
             "theme" => emit(app, "menu-theme"),
             "autostart" => toggle_autostart(app),
             "diag" => diag::reveal(),
+            "about" => open_about_window(app),
             "update" => {
                 if let Some(window) = app.get_webview_window("main") {
                     let _ = window.show();
@@ -1356,6 +1420,8 @@ pub fn run() {
             selftest_opts,
             set_undo_menu,
             take_autostart_notice,
+            about_info,
+            open_external_url,
             pointer,
             haptic
         ])

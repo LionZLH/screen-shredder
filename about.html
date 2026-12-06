@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-Hans">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>关于屏幕碎纸机</title>
+  </head>
+  <body>
+    <main class="about-shell">
+      <section class="card-left">
+        <header class="brand-row">
+          <img id="app-icon" class="app-icon" alt="屏幕碎纸机图标" />
+          <div class="brand-meta">
+            <div class="title-line">
+              <h1>屏幕碎纸机</h1>
+              <span id="version-badge" class="badge version">v0.2.3</span>
+              <span id="edition-badge" class="badge edition">社区自编译版</span>
+            </div>
+            <p class="subtitle">Screen Shredder · 桌面边缘拟物碎纸交互工具</p>
+          </div>
+        </header>
+
+        <div class="oled-strip">
+          <div class="oled-head">
+            <span class="oled-dot"></span>
+            <span class="oled-tag">LOCAL ONLY · ZERO UPLOAD</span>
+          </div>
+          <p class="oled-desc">
+            平时轻隐在屏幕边缘，拖入文件即可「咔嚓」切碎并安全移入系统废纸篓，支持一键原位撤销、条切 / 粒碎 / 焚毁三模式与双源自动更新。
+          </p>
+        </div>
+
+        <div class="links-panel">
+          <div class="link-row">
+            <button class="link-open" data-url="https://github.com/LionZLH/screen-shredder" type="button">
+              <span class="link-label">GitHub 开源主页</span>
+              <span class="link-url">github.com/LionZLH/screen-shredder</span>
+            </button>
+            <button class="copy-btn" data-copy="https://github.com/LionZLH/screen-shredder" type="button">复制</button>
+          </div>
+          <div class="link-row">
+            <button class="link-open" data-url="https://gitee.com/EvanWorks/screen-shredder-releases" type="button">
+              <span class="link-label">Gitee 国内镜像</span>
+              <span class="link-url">gitee.com/EvanWorks/screen-shredder-releases</span>
+            </button>
+            <button class="copy-btn" data-copy="https://gitee.com/EvanWorks/screen-shredder-releases" type="button">复制</button>
+          </div>
+          <div class="link-row">
+            <button class="link-open" data-url="https://github.com/LionZLH/screen-shredder/issues" type="button">
+              <span class="link-label">商用授权 / 反馈</span>
+              <span class="link-url">github.com/LionZLH/screen-shredder/issues</span>
+            </button>
+            <button class="copy-btn" data-copy="https://github.com/LionZLH/screen-shredder/issues" type="button">复制</button>
+          </div>
+        </div>
+
+        <footer class="footer-meta">
+          <p class="license-note">
+            <strong>PolyForm Noncommercial 1.0.0</strong> · 个人免费学习、使用与非商业传播；商业用途或定制皮肤请联系作者授权。
+          </p>
+          <div class="action-row">
+            <button id="check-update-btn" class="btn primary" type="button">检查更新</button>
+            <button id="copy-env-btn" class="btn secondary" type="button">复制环境信息</button>
+            <span id="status-tip" class="status-tip" aria-live="polite"></span>
+          </div>
+        </footer>
+      </section>
+
+      <aside class="card-right">
+        <div class="qr-badge">抖音 · 关注作者</div>
+        <div class="qr-frame">
+          <img id="douyin-qr" class="qr-img" alt="EVAN的AI实验室 抖音二维码" />
+        </div>
+        <div class="creator-name">EVAN的AI实验室</div>
+        <div class="creator-id-row">
+          <span class="creator-id">抖音号：EvanAiLab</span>
+          <button class="copy-btn compact" data-copy="EvanAiLab" type="button">复制</button>
+        </div>
+        <p class="creator-bio">AI 加持的全栈设计师<br />打开抖音扫一扫，获取更多桌面效率小工具与限定皮肤动态</p>
+      </aside>
+    </main>
+    <script type="module" src="/src/about.js"></script>
+  </body>
+</html>

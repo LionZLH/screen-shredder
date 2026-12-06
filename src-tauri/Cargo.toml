@@ -1,6 +1,6 @@
 [package]
 name = "shredder"
-version = "0.2.3"
+version = "0.2.4"
 description = "把文件拖进屏幕边缘的碎纸机，放进系统回收站"
 edition = "2021"
 
