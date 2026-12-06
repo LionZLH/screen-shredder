@@ -1211,8 +1211,8 @@ fn about_info(app: tauri::AppHandle) -> serde_json::Value {
 fn open_external_url(url: String) -> Result<(), String> {
     let allowed = url == "https://github.com/LionZLH/screen-shredder"
         || url.starts_with("https://github.com/LionZLH/screen-shredder/")
-        || url == "https://gitee.com/EvanWorks/screen-shredder-releases"
-        || url.starts_with("https://gitee.com/EvanWorks/screen-shredder-releases/");
+        || url == "https://gitee.com/EvanWorks/screen-shredder"
+        || url.starts_with("https://gitee.com/EvanWorks/screen-shredder/");
     if !allowed {
         return Err("仅支持打开官方项目主页链接".into());
     }
