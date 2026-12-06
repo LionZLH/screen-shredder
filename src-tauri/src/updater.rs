@@ -98,6 +98,8 @@ mod imp {
         }
 
         // 自己一个线程睡大觉（以前借用 async 运行时的阻塞线程池睡 6 小时，白占一个池子里的线程）
+        // 开发版（tauri dev）仅保留托盘手动点检查，不在后台自动弹窗抢占调试；正式包与自编译发行版每 6 小时自动检查。
+        #[cfg(not(debug_assertions))]
         let _ = std::thread::Builder::new().name("updater".into()).spawn(move || {
             std::thread::sleep(std::time::Duration::from_secs(20));
             loop {
@@ -105,6 +107,8 @@ mod imp {
                 std::thread::sleep(std::time::Duration::from_secs(6 * 60 * 60));
             }
         });
+        #[cfg(debug_assertions)]
+        let _ = app;
     }
 
     pub async fn check<R: Runtime>(app: AppHandle<R>, manual: bool) {

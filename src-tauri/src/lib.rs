@@ -1220,6 +1220,7 @@ fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
     let edition = build_edition();
     let update_label = match (cfg!(feature = "updater"), edition) {
         (true, "official") => format!("检查更新（官方版 v{version}）"),
+        (true, "dev") => format!("检查更新（开发版 v{version}）"),
         (true, _) => format!("检查更新（当前 v{version}）"),
         (false, "official") => format!("v{version} · 官方发行版"),
         (false, "dev") => format!("v{version} · 开发版（不自动更新）"),
