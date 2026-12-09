@@ -201,7 +201,48 @@ fn delete_to_system_trash(file: &Path) -> Result<Option<PathBuf>, String> {
     }
     #[cfg(not(target_os = "macos"))]
     {
-        trash::delete(file).map(|_| None).map_err(|e| e.to_string())
+        let result: Result<Option<PathBuf>, String> =
+            trash::delete(file).map(|_| None).map_err(|e| e.to_string());
+        #[cfg(windows)]
+        if result.is_ok() {
+            notify_shell_deleted(file);
+        }
+        result
+    }
+}
+
+/// 删除成功后通知 Windows Shell：文件已经从原位置消失。
+///
+/// 只靠 `trash` crate 的 IFileOperation，资源管理器有时不会立刻重画桌面 / 文件夹视图，
+/// 表现就是文件已经进了回收站，桌面图标却要手动刷新（F5）才消失（issue #1）。
+/// SHCNE_DELETE 让 Shell 移除这一项，SHCNE_UPDATEDIR 让父目录（桌面就是其中一个）重读内容。
+#[cfg(windows)]
+fn notify_shell_deleted(file: &Path) {
+    use std::os::windows::ffi::OsStrExt;
+
+    #[link(name = "shell32")]
+    extern "system" {
+        fn SHChangeNotify(
+            weventid: i32,
+            uflags: u32,
+            dwitem1: *const std::ffi::c_void,
+            dwitem2: *const std::ffi::c_void,
+        );
+    }
+
+    const SHCNE_DELETE: i32 = 0x0000_0004;
+    const SHCNE_UPDATEDIR: i32 = 0x0000_1000;
+    const SHCNF_PATHW: u32 = 0x0005;
+
+    let item: Vec<u16> = file.as_os_str().encode_wide().chain(std::iter::once(0)).collect();
+
+    unsafe {
+        SHChangeNotify(SHCNE_DELETE, SHCNF_PATHW, item.as_ptr().cast(), std::ptr::null());
+
+        if let Some(parent) = file.parent() {
+            let dir: Vec<u16> = parent.as_os_str().encode_wide().chain(std::iter::once(0)).collect();
+            SHChangeNotify(SHCNE_UPDATEDIR, SHCNF_PATHW, dir.as_ptr().cast(), std::ptr::null());
+        }
     }
 }
 
